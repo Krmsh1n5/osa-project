@@ -1,0 +1,10 @@
+# Build products
+build/
+v*/server
+v*/client
+*.o
+*.d
+
+# Runtime files created by the server
+output/
+.spooler.lock
