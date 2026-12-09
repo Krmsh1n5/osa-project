@@ -3,7 +3,7 @@
 UFAZ L3 — Operating Systems Architecture, 2026–2027  
 Dmitriy, Kamal, Markus
 
-The project is a print service in C for Linux. A client sends a file path to a server through a System V message queue. The server returns a job ID and copies the file line by line into `output/job_<id>.txt`. The client can exit after receiving its receipt; the server continues printing.
+The project is a print service in C for Linux and macOS. A client sends a file path to a server through a System V message queue. The server returns a job ID and copies the file line by line into `output/job_<id>.txt`. The client can exit after receiving its receipt; the server continues printing.
 
 | Version | Implementation |
 | --- | --- |
@@ -13,7 +13,7 @@ The project is a print service in C for Linux. A client sends a file path to a s
 
 ## Build and test
 
-Use a modern Linux system (the instance lock uses Linux open-file-description locks) with GCC or Clang, GNU Make, Bash, Perl and the usual Linux command-line tools (`ipcs`, `ipcrm`, `ps`, `cmp`, etc.). On Debian/Ubuntu, install the build tools if needed:
+Use Linux or macOS (the instance lock uses open-file-description locks on Linux and `flock()` on macOS) with GCC or Clang, GNU Make, Bash, Perl and the usual command-line tools (`ipcs`, `ipcrm`, `ps`, `cmp`, etc.). On Debian/Ubuntu, install the build tools if needed:
 
 ```bash
 sudo apt install build-essential perl procps util-linux coreutils
@@ -103,7 +103,7 @@ ps -T -p "$pid" -o tid,stat,time,comm
 ./client submit ../samples/short.txt
 ```
 
-There should be four threads: main, the signal waiter and two printers. The printers sleep on a condition variable; the request loop and signal waiter also block when idle. The short job (ID 2) should finish while the 30-line job (ID 1) is still printing. A and B may swap roles.
+There should be four threads: main, the signal waiter and two printers. On macOS use `ps -M -p "$pid"` instead of `ps -T ...`. The printers sleep on a condition variable; the request loop and signal waiter also block when idle. The short job (ID 2) should finish while the 30-line job (ID 1) is still printing. A and B may swap roles.
 
 After `DONE 2`:
 
@@ -245,7 +245,7 @@ The tests use temporary directories, so they do not overwrite the samples or the
 ./tests/transcripts.sh transcripts
 ```
 
-### Linux verification
+### Linux and macOS verification
 
 The final source was built on Debian GNU/Linux 13 (x86-64, kernel 6.18.64). The full suite ran as an unprivileged user, including the unreadable-file test.
 
@@ -258,6 +258,8 @@ The final source was built on Debian GNU/Linux 13 (x86-64, kernel 6.18.64). The 
 | **Total** | **306** | **0** | **0** |
 
 Both the GCC 14.2 build (`WERROR=1`) and Clang 17 build (`WERROR=1 SAN=address,undefined`) passed all 306 checks. The logs are in `transcripts/linux-tests.txt`, `transcripts/linux-sanitizers.txt` and `transcripts/linux-tsan.txt`.
+
+On macOS (Apple clang, `WERROR=1`) the same source builds without warnings, and the v1, v2, v3 and regression suites passed with 83, 29, 47 and 145 checks. One v3 check is skipped there because it reads per-thread signal masks from Linux's `/proc`. The ps-based thread checks use `ps -M` on macOS.
 
 Among the checks: 200 jobs from four clients, zero CPU ticks during two seconds of idle time, six cancellation records handled by one notification, concurrent cancelling clients, a 300-signal storm, no overwritten inputs, malformed messages discarded, and prompt shutdown with a 60-second line delay. The four demo transcripts were regenerated from the final GCC build with the default delay (200 ms for the burst case).
 

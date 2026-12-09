@@ -39,9 +39,11 @@ The decision is made under the same mutex as the worker claim:
 
 A STATUS response reflects the state at the time it was read, not a reservation of the job. If a worker claims it before main processes cancellation, the correct reply is TOO_LATE. Neither printer is stopped by cancellation. On shutdown, main removes the queue, joins the request thread, wakes and joins the printers, and releases the remaining job records.
 
-## 5. Linux verification and limits
+## 5. Verification and limits
 
 The GCC build with warnings as errors passed 306 checks: 83 for v1, 29 for v2, 49 for v3 and 145 regression checks. A Clang AddressSanitizer/UndefinedBehaviorSanitizer build passed the same suite. The Linux logs and the actual demo transcripts are in `transcripts/`. The tests cover matching copies, FIFO order, idle threads, ten-job and 200-job batches, cancellation replies, signal coalescing and shutdown. The regression cases also cover file aliasing, stale destinations, malformed records, lock integrity and stale-queue timeouts.
+
+On macOS the same source builds with warnings as errors and passes the v1, v2, v3 and regression suites (83, 29, 47 and 145 checks). One v3 check that reads per-thread signal masks from `/proc` is skipped there. The `ps`-based thread checks use `ps -M`.
 
 The service keeps job records only in memory and stores file paths rather than snapshots. It assumes a private working directory and inputs that remain available until printing finishes. A new run requires numbered outputs from the old run to be archived or removed. A client timeout leaves the outcome uncertain. The build and run commands are in section 7.
 
@@ -63,7 +65,7 @@ The shutdown helper (`common/shutdown.*`), common build rules, `common/util.*`, 
 
 ### Build
 
-Use a modern Linux system (the instance lock uses Linux open-file-description locks) with GCC or Clang, GNU Make, Bash, Perl and the usual command-line tools (`ipcs`, `ipcrm`, `ps`, `cmp`). From the project root:
+Use Linux or macOS (the instance lock uses open-file-description locks on Linux and `flock()` on macOS) with GCC or Clang, GNU Make, Bash, Perl and the usual command-line tools (`ipcs`, `ipcrm`, `ps`, `cmp`). From the project root:
 
 ```bash
 make clean
@@ -135,7 +137,7 @@ ps -T -p "$pid" -o tid,stat,time,comm
 ./client submit ../samples/short.txt
 ```
 
-There are four threads: main, the signal waiter and two printers. The idle threads block. The short job (ID 2) finishes while the 30-line job (ID 1) is still printing. After `DONE 2`:
+There are four threads: main, the signal waiter and two printers. On macOS use `ps -M -p "$pid"` instead of `ps -T ...`. The idle threads block. The short job (ID 2) finishes while the 30-line job (ID 1) is still printing. After `DONE 2`:
 
 ```bash
 cmp ../samples/short.txt output/job_2.txt && echo MATCH

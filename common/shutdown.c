@@ -1,7 +1,15 @@
 /* shutdown.c - a synchronous signal waiter for v1 and v2. */
 #include "shutdown.h"
 
+#include <errno.h>
+#include <string.h>
+
 #include "msgq.h"
+
+static void unused_handler(int sig)
+{
+    (void)sig;
+}
 
 int shutdown_prepare(Shutdown *stop)
 {
@@ -9,6 +17,13 @@ int shutdown_prepare(Shutdown *stop)
     sigemptyset(&stop->signals);
     sigaddset(&stop->signals, SIGINT);
     sigaddset(&stop->signals, SIGTERM);
+
+    struct sigaction sa;
+    memset(&sa, 0, sizeof sa);
+    sa.sa_handler = unused_handler;
+    sigemptyset(&sa.sa_mask);
+    if (sigaction(SIGINT, &sa, NULL) == -1 || sigaction(SIGTERM, &sa, NULL) == -1)
+        return errno;
     return pthread_sigmask(SIG_BLOCK, &stop->signals, NULL);
 }
 

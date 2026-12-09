@@ -14,7 +14,7 @@ typedef struct {
     int qid;
 } Shutdown;
 
-/* Block stop signals before creating any threads. */
+/* Block stop signals (and replace an inherited "ignore") before creating any threads. */
 int shutdown_prepare(Shutdown *stop);
 int shutdown_start(Shutdown *stop, int qid);
 bool shutdown_requested(const Shutdown *stop);
