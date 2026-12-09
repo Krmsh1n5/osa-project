@@ -22,7 +22,7 @@ int msgq_remove(int qid);
 /* Send a request to the server. */
 int msgq_send_request(int qid, const SpoolRequest *req);
 
-/* Send a reply without blocking. Returns -1 on error. */
+/* Send a reply. If the queue is full, retry for up to 2 seconds. Returns -1 on error. */
 int msgq_send_reply(int qid, const SpoolReply *rep);
 
 /* Answer the client that sent req. A failure is logged and ignored. */

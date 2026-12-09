@@ -54,13 +54,22 @@ int msgq_send_request(int qid, const SpoolRequest *req)
     return rc;
 }
 
+#define REPLY_RETRY_MS 5
+#define REPLY_RETRY_MAX 400
+
 int msgq_send_reply(int qid, const SpoolReply *rep)
 {
-    int rc;
-    do {
-        rc = msgsnd(qid, rep, SPOOL_REPLY_SIZE, IPC_NOWAIT);
-    } while (rc == -1 && errno == EINTR);
-    return rc;
+    int retries = 0;
+
+    for (;;) {
+        if (msgsnd(qid, rep, SPOOL_REPLY_SIZE, IPC_NOWAIT) == 0)
+            return 0;
+        if (errno == EINTR)
+            continue;
+        if (errno != EAGAIN || ++retries > REPLY_RETRY_MAX)
+            return -1;
+        sleep_ms(REPLY_RETRY_MS);
+    }
 }
 
 void msgq_reply(int qid, const SpoolRequest *req, ReplyCode code, int job_id,
