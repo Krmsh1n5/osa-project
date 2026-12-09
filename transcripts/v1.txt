@@ -1,7 +1,7 @@
 Terminal 1 (server)
 -------------------
 $ ./server -d 1000
-READY pid=12499
+READY pid=95469
 ACCEPTED 1 notes.txt
 PRINTING 1
  Copied line 1

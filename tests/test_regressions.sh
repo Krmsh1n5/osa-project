@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regression checks for issues found during the final review.
+# File integrity, IPC, instance locking and shutdown tests.
 source "$(dirname "$0")/lib.sh"
 
 for v in 1 2 3; do

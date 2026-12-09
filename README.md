@@ -1,7 +1,7 @@
 # Campus Print Spooler
 
 UFAZ L3 — Operating Systems Architecture, 2026–2027  
-Dmitriy, Kamal, Markus
+Dmitriy Kuramshin, Kamal Yalchin, Luis Markus Torres
 
 The project is a print service in C for Linux and macOS. A client sends a file path to a server through a System V message queue. The server returns a job ID and copies the file line by line into `output/job_<id>.txt`. The client can exit after receiving its receipt; the server continues printing.
 
@@ -17,6 +17,13 @@ Use Linux or macOS (the instance lock uses open-file-description locks on Linux 
 
 ```bash
 sudo apt install build-essential perl procps util-linux coreutils
+```
+
+On macOS, install the Xcode command-line tools if needed (`xcode-select --install`). The test scripts also require GNU `timeout`; with Homebrew, install `coreutils` and add its GNU command directory to your PATH:
+
+```bash
+brew install coreutils
+export PATH="$(brew --prefix coreutils)/libexec/gnubin:$PATH"
 ```
 
 From the project root:
@@ -37,13 +44,13 @@ make test
 
 For a ThreadSanitizer build use `make clean` followed by `make WERROR=1 SAN=thread`. Sanitizer availability depends on the host.
 
-## Defense: two terminals
+## How to run
 
 Start both terminals in the project root. The server and client of a version must run from the same directory: `ftok(".", ...)` derives the queue key from that directory, and the server resolves relative input paths there. Each new server starts numbering jobs at 1. Stop it with Ctrl-C before switching versions.
 
 The default delay is one second per line. `./server -d 100` uses 100 ms; `./server -d 0` disables the delay. Use the default for the live traces below. The scripts in `tests/` use shorter delays where appropriate.
 
-Before a fresh demonstration, archive or clear the old `output/` directory **after stopping any server**. A server refuses to start if numbered job files already exist, so a previous run cannot be mistaken for the current one. The commands below delete old demo output; move the directory elsewhere first if you need to keep it. Submit the samples from outside `output/`.
+Before a new run, archive or clear the old `output/` directory **after stopping any server**. A server refuses to start if numbered job files already exist, so a previous run cannot be mistaken for the current one. The commands below delete old output; move the directory elsewhere first if you need to keep it. Submit the samples from outside `output/`.
 
 ### v1 — IPC and a single printer
 
@@ -79,7 +86,7 @@ cmp ../samples/short.txt output/job_2.txt && echo MATCH
 ipcs -q
 ```
 
-Point out the separate request and reply messages, the receipt arriving before the copy finishes, and the FIFO order of printing. Stop the server, then use `ipcs -q` again to see that its queue has been removed.
+The receipt arrives before the copy finishes. Requests and replies use distinct message types, and jobs print in FIFO order. Stop the server and run `ipcs -q` again to verify that its queue has been removed.
 
 ### v2 — two printers and synchronization
 
@@ -186,7 +193,7 @@ test ! -e output/job_3.txt && echo 'No printed copy'
 
 The last four commands return `DONE`, `TOO_LATE`, `ALREADY_CANCELLED` and `NOT_FOUND`. Negative replies intentionally return exit status 1. A cancellation can lose the race if a printer claims the job after a `QUEUED` status reply but before main processes the cancel request.
 
-To show signal masks on Linux while the server is idle:
+To inspect signal masks on Linux while the server is idle:
 
 ```bash
 for f in /proc/"$pid"/task/*/status; do
@@ -206,30 +213,17 @@ From the project root, with the interactive server stopped, run:
 
 The section `V3 one SIGUSR1 for many CANCEL records` uses `tests/cancel_burst.c` to enqueue six cancellation records and send just one notification. Check for the two PASS lines confirming six replies and six records read in one wake-up. The next section tests six independent cancelling clients. The full transcript for the one-signal case is in `transcripts/v3_burst.txt`.
 
-## Implementation notes
+## Team contributions
 
-`REPORT.md` contains the short report on IPC, job states, thread synchronization and cancellation. Implementation details:
-
-- A receipt acknowledges registration, not printing. The final output name appears only after the temporary copy has been closed and published with `link()`. An existing destination is never overwritten; a collision gives `FAILED`.
-- The FIFO and job state share one mutex. Each worker claims one entry under the lock, then prints outside it. A cancelled entry is skipped.
-- The v3 handler only sets a flag; main drains the cancellation messages after `sigsuspend()`. The job ID is in the message, not the signal.
-- In v1/v2, a small control thread waits in `sigwait()` for SIGINT/SIGTERM and removes the queue to wake a blocked receive. It does not accept or print jobs. In v3, the main thread still uses the signal-handler and `sigsuspend()` design required by the assignment.
-
-## Work split and defense responsibilities
-
-The table assigns component ownership. Each member has a separate OS topic and a runnable demonstration. Shared build rules, logging and integration are team responsibilities.
-
-| Member | Main responsibility | Source and tests | Defense |
+| Member | Main responsibility | Source and tests | Topics covered |
 | --- | --- | --- | --- |
-| Kamal | System V IPC and the single-printer server | `common/protocol.h`, `common/msgq.*`, normal client operations in `common/client_ops.c`, `v1/client.c`, `v1/server.c`, `tests/test_v1.sh` | Explain message types, PID-based replies, blocking vs nonblocking receive, job receipts and FIFO printing. Run v1. |
-| Dmitriy | Thread synchronization and shared job data | `common/jobs.*`, `common/spooler.*`, `v2/server.c`, `tests/test_v2.sh` | Explain the job table, FIFO, mutex, condition variable, atomic claim and thread shutdown. Run v2 and the ten-job check. |
-| Markus | Signal-based cancellation and file-system operations | `v3/server.c`, `v3/client.c`, `client_cancel` and `server_pid_of` in `common/client_ops.c`, `common/printer.*`, `common/instance.*`, `tests/test_v3.sh`, `tests/cancel_burst.c` | Explain signal masks, `sigsuspend()`, signal coalescing, cancellation races, `fcntl()` open-file-description locks and safe file publication. Run v3 and the one-signal test. |
+| Kamal Yalchin | System V IPC and the single-printer server | `common/protocol.h`, `common/msgq.*`, normal client operations in `common/client_ops.c`, `v1/client.c`, `v1/server.c`, `tests/test_v1.sh` | Message types, PID-based replies, blocking and nonblocking receive, job receipts and FIFO printing. |
+| Dmitriy Kuramshin | Thread synchronization and shared job data | `common/jobs.*`, `common/spooler.*`, `v2/server.c`, `tests/test_v2.sh` | Job table, FIFO, mutex, condition variable, atomic job claiming and thread shutdown. |
+| Luis Markus Torres | Signal-based cancellation and file-system operations | `v3/server.c`, `v3/client.c`, `client_cancel` and `server_pid_of` in `common/client_ops.c`, `common/printer.*`, `common/instance.*`, `tests/test_v3.sh`, `tests/cancel_burst.c` | Signal masks, `sigsuspend()`, signal coalescing, cancellation races, `fcntl()`/`flock()` instance locking and safe file publication. |
 
-The interfaces between the parts are `protocol.h` (messages), `jobs.h` and `spooler.h` (job records and shared state), and `printer.h` (file-copy operation). The spooler and cancellation code coordinate through the same job mutex. The printer takes a job and reports a result; it does not receive IPC requests or decide job states. The job table and FIFO do not send messages or handle signals. The client uses the protocol without accessing the server's job memory.
+Shared work: `common/shutdown.*`, `common/util.*`, build rules, regression tests, test helpers, samples and documentation.
 
-The shutdown helper (`common/shutdown.*`), common build rules, `common/util.*`, regression tests, test helpers, sample files, transcripts and README are shared integration work. Each member should test their component, then run the integrated suite before merging. The work is not divided by line count: synchronization and signal handling have different risks from implementing the IPC protocol and file operations.
-
-## Tests and transcripts
+## How to test
 
 ```bash
 make test
@@ -239,7 +233,7 @@ make test
 ./tests/test_regressions.sh
 ```
 
-The tests use temporary directories, so they do not overwrite the samples or the live demonstration output. The recorded demonstration transcripts are in `transcripts/v1.txt`, `transcripts/v2.txt`, `transcripts/v3.txt` and `transcripts/v3_burst.txt`. To regenerate them with the default one-second delay (the burst case uses 200 ms):
+The tests use temporary directories, so they do not overwrite the samples or the output from an interactive run. The recorded run transcripts are in `transcripts/v1.txt`, `transcripts/v2.txt`, `transcripts/v3.txt` and `transcripts/v3_burst.txt`. To regenerate them with the default one-second delay (the burst case uses 200 ms):
 
 ```bash
 ./tests/transcripts.sh transcripts
@@ -247,27 +241,27 @@ The tests use temporary directories, so they do not overwrite the samples or the
 
 ### Linux and macOS verification
 
-The final source was built on Debian GNU/Linux 13 (x86-64, kernel 6.18.64). The full suite ran as an unprivileged user, including the unreadable-file test.
+The source was built on Debian GNU/Linux 13 (x86-64, kernel 6.18.64). The full suite ran as an unprivileged user, including the unreadable-file test.
 
 | Suite | Passed | Failed | Skipped |
 | --- | ---: | ---: | ---: |
 | v1 | 83 | 0 | 0 |
 | v2 | 29 | 0 | 0 |
 | v3 | 49 | 0 | 0 |
-| Final regression tests | 145 | 0 | 0 |
+| Regression tests | 145 | 0 | 0 |
 | **Total** | **306** | **0** | **0** |
 
 Both the GCC 14.2 build (`WERROR=1`) and Clang 17 build (`WERROR=1 SAN=address,undefined`) passed all 306 checks. The logs are in `transcripts/linux-tests.txt`, `transcripts/linux-sanitizers.txt` and `transcripts/linux-tsan.txt`.
 
-On macOS (Apple clang, `WERROR=1`) the same source builds without warnings, and the v1, v2, v3 and regression suites passed with 83, 29, 47 and 145 checks. One v3 check is skipped there because it reads per-thread signal masks from Linux's `/proc`. The ps-based thread checks use `ps -M` on macOS.
+On macOS (Apple clang, `WERROR=1`) the same source builds without warnings, and the v1, v2, v3 and regression suites passed with 83, 29, 47 and 145 checks. The two Linux-specific signal-mask assertions are omitted on macOS and reported as one skipped test group. The ps-based thread checks use `ps -M` on macOS.
 
-Among the checks: 200 jobs from four clients, zero CPU ticks during two seconds of idle time, six cancellation records handled by one notification, concurrent cancelling clients, a 300-signal storm, no overwritten inputs, malformed messages discarded, and prompt shutdown with a 60-second line delay. The four demo transcripts were regenerated from the final GCC build with the default delay (200 ms for the burst case).
+Among the checks: 200 jobs from four clients, zero CPU ticks during two seconds of idle time, six cancellation records handled by one notification, concurrent cancelling clients, a 300-signal storm, no overwritten inputs, malformed messages discarded, and prompt shutdown with a 60-second line delay. The run transcripts use the default delay (200 ms for the burst case).
 
 ### Limits and operating assumptions
 
 - The server stores paths, not snapshots. Keep the submitted regular files available and unchanged until printing finishes. State is held in memory for this run only.
 - Existing numbered output files must be archived or removed before restarting. Do not edit the runtime output directory or `.spooler.lock` while the server runs. A forced kill can leave a temporary `.job_*` file or a stale IPC queue.
-- The client waits up to five seconds for queue space and up to five seconds for a reply. A reply timeout does not mean the job was rejected; the request might have been processed. Check the server log before retrying. Queue saturation or a peer that deliberately sends invalid traffic is outside the normal single-user demonstration.
+- The client waits up to five seconds for queue space and up to five seconds for a reply. A reply timeout does not mean the job was rejected; the request might have been processed. Check the server log before retrying. Queue saturation or a peer that deliberately sends invalid traffic is outside the normal single-user use case.
 - The queue key uses `ftok()` and the queue is accessible to the same Unix user. Use a private project directory; unrelated same-user queues with a colliding key are not supported.
 - Tests and sanitizers cover the documented scenarios, not arbitrary external filesystem changes, disk failure or every possible scheduling interleaving.
 
@@ -280,10 +274,10 @@ v2/           two-printer server (reuses v1 client source)
 v3/           cancellation-capable client and server
 samples/      notes, long, short and draft input files
 tests/        version tests, helpers and transcript generator
-transcripts/  recorded demos and Linux test/sanitizer logs
-REPORT.md     short report for the assignment
+transcripts/  recorded runs and Linux test/sanitizer logs
+REPORT.md     project report
 ```
 
 Client exit codes: `0` for acceptance, successful cancellation or a job state; `1` for a negative reply; `2` for usage or communication errors. If a second server is refused, stop the existing server first. After an unclean shutdown, a new server normally removes the stale queue for that directory. Use `ipcs -q` and, only after verifying the queue belongs to this project and the server is stopped, `ipcrm -q QUEUE_ID` if manual cleanup is needed.
 
-Before packaging, stop all servers and run `make distclean`. Keep source files, Makefiles, samples, tests and transcripts; leave out generated binaries, `build/`, `output/`, `.spooler.lock`, local `server.log` files and OS metadata. The short report is provided separately as `REPORT.md`.
+Before packaging, stop all servers and run `make distclean`. Keep source files, Makefiles, samples, tests and transcripts; leave out generated binaries, `build/`, `output/`, `.spooler.lock`, local `server.log` files and OS metadata.

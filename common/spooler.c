@@ -191,7 +191,6 @@ void spooler_handle_request(Spooler *sp, const SpoolRequest *req)
         msgq_reply(sp->qid, req, REPLY_PONG, 0, 0);
         break;
     default:
-
         msgq_reply(sp->qid, req, REPLY_ERROR, 0, 0);
         break;
     }
