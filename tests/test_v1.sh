@@ -28,7 +28,7 @@ if [ "$(id -u)" -ne 0 ]; then
     chmod 000 locked.txt
     expect_output "an unreadable file is rejected" "REJECTED" client submit locked.txt
 else
-    pass "unreadable-file check skipped (running as root)"
+    skip "unreadable-file check (running as root)"
 fi
 long_name=$(printf 'x%.0s' $(seq 1 200))
 expect_status "a path longer than 127 bytes is refused by the client" 2 client submit "$long_name"

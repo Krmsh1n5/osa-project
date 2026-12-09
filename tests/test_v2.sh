@@ -6,8 +6,8 @@ use_version 2
 section "V2 idle printers sleep without polling"
 fresh_dir
 start_server -d 0
-check_threads "server runs 3 threads: main (requests) + printers A and B" \
-    [ "$(thread_count "$SERVER_PID")" -eq 3 ]
+check_threads "server runs 4 threads: main, signal waiter and printers A and B" \
+    [ "$(thread_count "$SERVER_PID")" -eq 4 ]
 before=$(cpu_ticks "$SERVER_PID")
 sleep 2
 after=$(cpu_ticks "$SERVER_PID")

@@ -197,11 +197,11 @@ void spooler_handle_request(Spooler *sp, const SpoolRequest *req)
     }
 }
 
-int spooler_serve(Spooler *sp, volatile sig_atomic_t *stop)
+int spooler_serve(Spooler *sp)
 {
     SpoolRequest req;
 
-    while (stop == NULL || !*stop) {
+    for (;;) {
         if (msgq_recv_request(sp->qid, &req, MSG_REQUEST, 0) == -1) {
             if (errno == EINTR)
                 continue;
@@ -212,5 +212,4 @@ int spooler_serve(Spooler *sp, volatile sig_atomic_t *stop)
         }
         spooler_handle_request(sp, &req);
     }
-    return 0;
 }

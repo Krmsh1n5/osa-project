@@ -41,9 +41,9 @@ void spooler_stop_printers(Spooler *sp, Printer printers[], size_t count);
 void spooler_handle_request(Spooler *sp, const SpoolRequest *req);
 
 /*
- * Receive and handle requests until the queue is removed or *stop is set.
+ * Receive and handle requests until the queue is removed.
  * Returns 0 on a normal stop, -1 on a queue error.
  */
-int spooler_serve(Spooler *sp, volatile sig_atomic_t *stop);
+int spooler_serve(Spooler *sp);
 
 #endif

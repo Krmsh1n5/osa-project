@@ -19,7 +19,7 @@ int msgq_open(void);
 /* Remove the queue. Threads blocked in msgrcv() fail with EIDRM. */
 int msgq_remove(int qid);
 
-/* Send a request to the server. */
+/* Send a request, waiting at most five seconds for queue space. */
 int msgq_send_request(int qid, const SpoolRequest *req);
 
 /* Send a reply. If the queue is full, retry for up to 2 seconds. Returns -1 on error. */
@@ -41,7 +41,7 @@ bool msgq_request_valid(const SpoolRequest *req);
  */
 int msgq_recv_request(int qid, SpoolRequest *req, long type, int flags);
 
-/* Wait for the reply with sequence number seq. Returns 0, or -1 on error. */
+/* Wait up to five seconds for the matching reply (ETIMEDOUT on expiry). */
 int msgq_recv_reply(int qid, SpoolReply *rep, unsigned seq);
 
 #endif

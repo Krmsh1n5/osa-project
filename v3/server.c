@@ -85,10 +85,10 @@ static void drain_cancel_requests(Spooler *sp)
 
 static void *request_main(void *arg)
 {
-    spooler_serve(arg, NULL);
+    int rc = spooler_serve(arg);
 
     kill(getpid(), SIGTERM);
-    return NULL;
+    return rc == 0 ? NULL : arg;
 }
 
 static int install_handler(int sig, void (*handler)(int))
@@ -126,14 +126,19 @@ int main(int argc, char *argv[])
 
     if (instance_lock() == -1)
         return EXIT_FAILURE;
-    if (output_dir_ready() == -1) {
-        log_errno("cannot create '%s'", SPOOL_OUTPUT_DIR);
+    if (output_dir_fresh() == -1) {
+        if (errno == EEXIST)
+            log_error("archive or remove old job files in '%s' before starting", SPOOL_OUTPUT_DIR);
+        else
+            log_errno("cannot prepare '%s'", SPOOL_OUTPUT_DIR);
+        instance_unlock();
         return EXIT_FAILURE;
     }
     bool stale;
     int qid = msgq_create(&stale);
     if (qid == -1) {
         log_errno("cannot create the message queue");
+        instance_unlock();
         return EXIT_FAILURE;
     }
     if (stale)
@@ -147,6 +152,7 @@ int main(int argc, char *argv[])
         errno = err;
         log_errno("cannot initialise the spooler");
         msgq_remove(qid);
+        instance_unlock();
         return EXIT_FAILURE;
     }
     err = spooler_start_printers(&sp, printers, PRINTER_COUNT);
@@ -160,6 +166,7 @@ int main(int argc, char *argv[])
         log_errno("cannot start the server threads");
         msgq_remove(qid);
         spooler_destroy(&sp);
+        instance_unlock();
         return EXIT_FAILURE;
     }
 
@@ -182,9 +189,10 @@ int main(int argc, char *argv[])
 
     log_line("Shutting down");
     msgq_remove(qid);
-    pthread_join(request_thread, NULL);
+    void *request_result;
+    pthread_join(request_thread, &request_result);
     spooler_stop_printers(&sp, printers, PRINTER_COUNT);
     spooler_destroy(&sp);
     instance_unlock();
-    return EXIT_SUCCESS;
+    return request_result == NULL ? EXIT_SUCCESS : EXIT_FAILURE;
 }

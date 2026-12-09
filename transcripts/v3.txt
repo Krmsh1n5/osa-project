@@ -1,79 +1,79 @@
 Terminal 1 (server)
 -------------------
-$ ./server
-READY pid=63295
+$ ./server -d 1000
+READY pid=12495
 ACCEPTED 1 long.txt
-A: PRINTING 1
+B: PRINTING 1
 ACCEPTED 2 long.txt
-B: PRINTING 2
+A: PRINTING 2
 ACCEPTED 3 draft.txt
 CANCEL 3 -> CANCELLED
 SIGUSR1: 1 CANCEL record(s) read
 CANCEL 1 -> TOO_LATE
 SIGUSR1: 1 CANCEL record(s) read
-B:  Copied line 1 (job 2)
-A:  Copied line 1 (job 1)
-B:  Copied line 2 (job 2)
-A:  Copied line 2 (job 1)
-B:  Copied line 3 (job 2)
-A:  Copied line 3 (job 1)
-B:  Copied line 4 (job 2)
-A:  Copied line 4 (job 1)
-B:  Copied line 5 (job 2)
-A:  Copied line 5 (job 1)
-A:  Copied line 6 (job 1)
-B:  Copied line 6 (job 2)
-A:  Copied line 7 (job 1)
-B:  Copied line 7 (job 2)
-A:  Copied line 8 (job 1)
-B:  Copied line 8 (job 2)
-B:  Copied line 9 (job 2)
-A:  Copied line 9 (job 1)
-B:  Copied line 10 (job 2)
-A:  Copied line 10 (job 1)
-B:  Copied line 11 (job 2)
-A:  Copied line 11 (job 1)
-B:  Copied line 12 (job 2)
-A:  Copied line 12 (job 1)
-B:  Copied line 13 (job 2)
-A:  Copied line 13 (job 1)
-B:  Copied line 14 (job 2)
-A:  Copied line 14 (job 1)
-B:  Copied line 15 (job 2)
-A:  Copied line 15 (job 1)
-B:  Copied line 16 (job 2)
-A:  Copied line 16 (job 1)
-B:  Copied line 17 (job 2)
-A:  Copied line 17 (job 1)
-B:  Copied line 18 (job 2)
-A:  Copied line 18 (job 1)
-B:  Copied line 19 (job 2)
-A:  Copied line 19 (job 1)
-B:  Copied line 20 (job 2)
-A:  Copied line 20 (job 1)
-B:  Copied line 21 (job 2)
-A:  Copied line 21 (job 1)
-B:  Copied line 22 (job 2)
-A:  Copied line 22 (job 1)
-B:  Copied line 23 (job 2)
-A:  Copied line 23 (job 1)
-B:  Copied line 24 (job 2)
-A:  Copied line 24 (job 1)
-B:  Copied line 25 (job 2)
-A:  Copied line 25 (job 1)
-B:  Copied line 26 (job 2)
-A:  Copied line 26 (job 1)
-B:  Copied line 27 (job 2)
-A:  Copied line 27 (job 1)
-B:  Copied line 28 (job 2)
-A:  Copied line 28 (job 1)
-B:  Copied line 29 (job 2)
-A:  Copied line 29 (job 1)
-B:  Copied line 30 (job 2)
-B: DONE 2
+B:  Copied line 1 (job 1)
+A:  Copied line 1 (job 2)
+B:  Copied line 2 (job 1)
+A:  Copied line 2 (job 2)
+B:  Copied line 3 (job 1)
+A:  Copied line 3 (job 2)
+B:  Copied line 4 (job 1)
+A:  Copied line 4 (job 2)
+B:  Copied line 5 (job 1)
+A:  Copied line 5 (job 2)
+B:  Copied line 6 (job 1)
+A:  Copied line 6 (job 2)
+B:  Copied line 7 (job 1)
+A:  Copied line 7 (job 2)
+B:  Copied line 8 (job 1)
+A:  Copied line 8 (job 2)
+B:  Copied line 9 (job 1)
+A:  Copied line 9 (job 2)
+B:  Copied line 10 (job 1)
+A:  Copied line 10 (job 2)
+B:  Copied line 11 (job 1)
+A:  Copied line 11 (job 2)
+B:  Copied line 12 (job 1)
+A:  Copied line 12 (job 2)
+B:  Copied line 13 (job 1)
+A:  Copied line 13 (job 2)
+B:  Copied line 14 (job 1)
+A:  Copied line 14 (job 2)
+B:  Copied line 15 (job 1)
+A:  Copied line 15 (job 2)
+B:  Copied line 16 (job 1)
+A:  Copied line 16 (job 2)
+B:  Copied line 17 (job 1)
+A:  Copied line 17 (job 2)
+B:  Copied line 18 (job 1)
+A:  Copied line 18 (job 2)
+A:  Copied line 19 (job 2)
+B:  Copied line 19 (job 1)
+A:  Copied line 20 (job 2)
+B:  Copied line 20 (job 1)
+B:  Copied line 21 (job 1)
+A:  Copied line 21 (job 2)
+A:  Copied line 22 (job 2)
+B:  Copied line 22 (job 1)
+B:  Copied line 23 (job 1)
+A:  Copied line 23 (job 2)
+B:  Copied line 24 (job 1)
+A:  Copied line 24 (job 2)
+B:  Copied line 25 (job 1)
+A:  Copied line 25 (job 2)
+A:  Copied line 26 (job 2)
+B:  Copied line 26 (job 1)
+B:  Copied line 27 (job 1)
+A:  Copied line 27 (job 2)
+B:  Copied line 28 (job 1)
+A:  Copied line 28 (job 2)
+B:  Copied line 29 (job 1)
+A:  Copied line 29 (job 2)
+B:  Copied line 30 (job 1)
+B: DONE 1
 B: SKIPPED 3 (CANCELLED)
-A:  Copied line 30 (job 1)
-A: DONE 1
+A:  Copied line 30 (job 2)
+A: DONE 2
 CANCEL 1 -> TOO_LATE
 SIGUSR1: 1 CANCEL record(s) read
 CANCEL 3 -> ALREADY_CANCELLED
@@ -95,10 +95,10 @@ ACCEPTED 3
 $ ./client status 3
 QUEUED
 (successful cancellation: job 3 is still waiting)
-$ ./client cancel 63295 3
+$ ./client cancel 12495 3
 CANCELLED
 (late cancellation: job 1 is already claimed by a printer)
-$ ./client cancel 63295 1
+$ ./client cancel 12495 1
 TOO_LATE
 $ ./client status 3
 CANCELLED
@@ -112,11 +112,11 @@ No printed copy
 
 More replies
 (late cancellation after the copy is finished)
-$ ./client cancel 63295 1
+$ ./client cancel 12495 1
 TOO_LATE
 $ ./client status 1
 DONE
-$ ./client cancel 63295 3
+$ ./client cancel 12495 3
 ALREADY_CANCELLED
-$ ./client cancel 63295 99
+$ ./client cancel 12495 99
 NOT_FOUND

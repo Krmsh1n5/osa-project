@@ -1,7 +1,7 @@
 Terminal 1 (server)
 -------------------
-$ ./server
-READY pid=63329
+$ ./server -d 200
+READY pid=12712
 ACCEPTED 1 long.txt
 A: PRINTING 1
 ACCEPTED 2 long.txt
@@ -10,8 +10,6 @@ ACCEPTED 3 w.txt
 ACCEPTED 4 w.txt
 ACCEPTED 5 w.txt
 ACCEPTED 6 w.txt
-A:  Copied line 1 (job 1)
-B:  Copied line 1 (job 2)
 CANCEL 3 -> CANCELLED
 CANCEL 4 -> CANCELLED
 CANCEL 1 -> TOO_LATE
@@ -38,7 +36,7 @@ ACCEPTED 4
 ACCEPTED 5
 ACCEPTED 6
 (one process puts six CANCEL records in the queue, then sends SIGUSR1 once)
-$ ./cancel_burst 63329 3 4 1 5 99 4 | sort
+$ ./cancel_burst 12712 3 4 1 5 99 4 | sort
 1 TOO_LATE
 3 CANCELLED
 4 ALREADY_CANCELLED

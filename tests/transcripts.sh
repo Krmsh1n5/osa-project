@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Replays the demo traces of the project description and saves the transcripts.
 # Usage: tests/transcripts.sh <out-dir>     (build first with make; takes about 1 minute)
-set -u
+set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 OUT=${1:?usage: transcripts.sh <out-dir>}
@@ -12,6 +12,7 @@ OUT=$(cd "$OUT" && pwd)
 W=
 SERVER_PID=
 CLIENT_LOG=
+SERVER_DELAY=
 
 new_run() {
     W=$(mktemp -d "${TMPDIR:-/tmp}/spooler-demo.XXXXXX")
@@ -20,22 +21,25 @@ new_run() {
     ln -s "$ROOT/v$1/client" client
     CLIENT_LOG=$W/client.txt
     : > "$CLIENT_LOG"
+    trap 'if [ -n "$SERVER_PID" ]; then kill -TERM "$SERVER_PID" 2>/dev/null || true; wait "$SERVER_PID" 2>/dev/null || true; fi; cd /; rm -rf "$W"' EXIT
 }
 
 start_server() {
+    SERVER_DELAY=$1
     ./server -d "$1" > server.log 2>&1 &
     SERVER_PID=$!
-    until grep -q '^READY' server.log; do sleep 0.05; done
+    wait_log '^READY pid=' 5
 }
 
 stop_server() {
     kill -INT "$SERVER_PID"
     wait "$SERVER_PID" 2>/dev/null
+    SERVER_PID=
 }
 
 wait_log() {
     local i
-    for ((i = 0; i < 1200; i++)); do
+    for ((i = 0; i < ${2:-120} * 10; i++)); do
         grep -Eq -- "$1" server.log && return 0
         sleep 0.1
     done
@@ -46,7 +50,12 @@ wait_log() {
 # run COMMAND : show it after a prompt, run it, keep its output
 run() {
     printf '$ %s\n' "$1" >> "$CLIENT_LOG"
-    bash -c "$1" >> "$CLIENT_LOG" 2>&1
+    local status=0 expected=${2:-0}
+    bash -o pipefail -c "$1" >> "$CLIENT_LOG" 2>&1 || status=$?
+    if [ "$status" -ne "$expected" ]; then
+        echo "unexpected status $status (expected $expected): $1" >&2
+        return 1
+    fi
 }
 
 note() { printf '%s\n' "$1" >> "$CLIENT_LOG"; }
@@ -55,7 +64,7 @@ save() {
     {
         echo "Terminal 1 (server)"
         echo "-------------------"
-        echo '$ ./server'
+        echo "\$ ./server -d $SERVER_DELAY"
         cat server.log
         echo
         echo "Terminal 2 (client and shell)"
@@ -72,7 +81,7 @@ trace_v1() {
     run "./client submit notes.txt"
     wait_log '^DONE 1$'
     run "cmp notes.txt output/job_1.txt && echo MATCH"
-    run "./client submit missing.txt"
+    run "./client submit missing.txt" 1
     stop_server
     save v1
 }
@@ -98,9 +107,8 @@ trace_v2() {
     note ""
     note "Ten more jobs"
     run 'for i in $(seq 1 10); do ./client submit short.txt; done'
-    wait_log ': DONE 12$'
-    sleep 1
-    run 'for id in $(seq 3 12); do cmp short.txt "output/job_$id.txt" || break; echo "MATCH $id"; done'
+    for id in $(seq 3 12); do wait_log ": DONE $id\$"; done
+    run 'for id in $(seq 3 12); do cmp short.txt "output/job_$id.txt" || exit 1; echo "MATCH $id"; done'
     run 'for id in $(seq 3 12); do echo "job $id: PRINTING=$(grep -c ": PRINTING $id\$" server.log) DONE=$(grep -c ": DONE $id\$" server.log)"; done'
     stop_server
     save v2
@@ -119,7 +127,7 @@ trace_v3() {
     note "(successful cancellation: job 3 is still waiting)"
     run "./client cancel $SERVER_PID 3"
     note "(late cancellation: job 1 is already claimed by a printer)"
-    run "./client cancel $SERVER_PID 1"
+    run "./client cancel $SERVER_PID 1" 1
     run "./client status 3"
     wait_log ': DONE 1$'
     wait_log ': DONE 2$'
@@ -130,10 +138,10 @@ trace_v3() {
     note ""
     note "More replies"
     note "(late cancellation after the copy is finished)"
-    run "./client cancel $SERVER_PID 1"
+    run "./client cancel $SERVER_PID 1" 1
     run "./client status 1"
-    run "./client cancel $SERVER_PID 3"
-    run "./client cancel $SERVER_PID 99"
+    run "./client cancel $SERVER_PID 3" 1
+    run "./client cancel $SERVER_PID 99" 1
     stop_server
     save v3
 }
@@ -157,9 +165,12 @@ trace_v3_burst() {
     save v3_burst
 }
 
-trace_v1 &
-trace_v2 &
-trace_v3 &
-trace_v3_burst &
-wait
+pids=()
+for trace in trace_v1 trace_v2 trace_v3 trace_v3_burst; do
+    "$trace" &
+    pids+=($!)
+done
+status=0
+for pid in "${pids[@]}"; do wait "$pid" || status=1; done
 ls "$OUT"
+exit "$status"

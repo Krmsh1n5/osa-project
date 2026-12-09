@@ -5,6 +5,7 @@
 #include <string.h>
 #include <sys/ipc.h>
 #include <sys/msg.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "util.h"
@@ -45,13 +46,43 @@ int msgq_remove(int qid)
     return msgctl(qid, IPC_RMID, NULL);
 }
 
+#define CLIENT_TIMEOUT_MS 5000
+#define CLIENT_RETRY_MS 5
+
+static long long monotonic_ms(void)
+{
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC, &now) == -1)
+        return -1;
+    return (long long)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+}
+
+static int before_deadline(long long deadline)
+{
+    long long now = monotonic_ms();
+    if (now == -1)
+        return -1;
+    if (now >= deadline) {
+        errno = ETIMEDOUT;
+        return -1;
+    }
+    return 0;
+}
+
 int msgq_send_request(int qid, const SpoolRequest *req)
 {
-    int rc;
+    long long start = monotonic_ms();
+    if (start == -1)
+        return -1;
+    long long deadline = start + CLIENT_TIMEOUT_MS;
     do {
-        rc = msgsnd(qid, req, SPOOL_REQUEST_SIZE, 0);
-    } while (rc == -1 && errno == EINTR);
-    return rc;
+        if (msgsnd(qid, req, SPOOL_REQUEST_SIZE, IPC_NOWAIT) == 0)
+            return 0;
+        if (errno != EAGAIN && errno != EINTR)
+            return -1;
+        sleep_ms(CLIENT_RETRY_MS);
+    } while (before_deadline(deadline) == 0);
+    return -1;
 }
 
 #define REPLY_RETRY_MS 5
@@ -111,28 +142,42 @@ bool msgq_request_valid(const SpoolRequest *req)
 
 int msgq_recv_request(int qid, SpoolRequest *req, long type, int flags)
 {
+    struct { long mtype; unsigned char body[SPOOL_REQUEST_SIZE + 1]; } raw;
     for (;;) {
-        ssize_t n = msgrcv(qid, req, SPOOL_REQUEST_SIZE, type,
+        ssize_t n = msgrcv(qid, &raw, sizeof raw.body, type,
                            flags | MSG_NOERROR);
         if (n == -1)
             return -1;
-        if ((size_t)n == SPOOL_REQUEST_SIZE)
+        if ((size_t)n == SPOOL_REQUEST_SIZE) {
+            req->mtype = raw.mtype;
+            memcpy((char *)req + sizeof(long), raw.body, SPOOL_REQUEST_SIZE);
             return 0;
+        }
     }
 }
 
 int msgq_recv_reply(int qid, SpoolReply *rep, unsigned seq)
 {
     long type = spool_reply_type(getpid());
+    long long start = monotonic_ms();
+    if (start == -1)
+        return -1;
+    long long deadline = start + CLIENT_TIMEOUT_MS;
+    struct { long mtype; unsigned char body[SPOOL_REPLY_SIZE + 1]; } raw;
 
-    for (;;) {
-        ssize_t n = msgrcv(qid, rep, SPOOL_REPLY_SIZE, type, MSG_NOERROR);
+    do {
+        ssize_t n = msgrcv(qid, &raw, sizeof raw.body, type,
+                           IPC_NOWAIT | MSG_NOERROR);
         if (n == -1) {
-            if (errno == EINTR)
-                continue;
-            return -1;
+            if (errno != ENOMSG && errno != EINTR)
+                return -1;
+            sleep_ms(CLIENT_RETRY_MS);
+        } else if ((size_t)n == SPOOL_REPLY_SIZE) {
+            rep->mtype = raw.mtype;
+            memcpy((char *)rep + sizeof(long), raw.body, SPOOL_REPLY_SIZE);
+            if (rep->seq == seq)
+                return 0;
         }
-        if ((size_t)n == SPOOL_REPLY_SIZE && rep->seq == seq)
-            return 0;
-    }
+    } while (before_deadline(deadline) == 0);
+    return -1;
 }

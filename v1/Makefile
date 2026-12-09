@@ -1,6 +1,6 @@
 # Version 1.
 VERSION     := 1
-SERVER_SRCS := server.c instance.c msgq.c jobs.c printer.c util.c
+SERVER_SRCS := server.c shutdown.c instance.c msgq.c jobs.c printer.c util.c
 CLIENT_SRCS := client.c msgq.c client_ops.c jobs.c util.c
 
 include ../common/common.mk

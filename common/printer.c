@@ -1,6 +1,7 @@
 /* printer.c - the simulated printer. */
 #include "printer.h"
 
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -70,6 +71,42 @@ int output_dir_ready(void)
     return 0;
 }
 
+/* Refuse an old run's numbered outputs, rather than deleting user data. */
+int output_dir_fresh(void)
+{
+    if (output_dir_ready() == -1)
+        return -1;
+    DIR *dir = opendir(SPOOL_OUTPUT_DIR);
+    if (dir == NULL)
+        return -1;
+    int err = 0;
+    for (;;) {
+        errno = 0;
+        struct dirent *entry = readdir(dir);
+        if (entry == NULL) {
+            err = errno;
+            break;
+        }
+        const char *name = entry->d_name;
+        if (strncmp(name, "job_", 4) != 0)
+            continue;
+        const char *end = name + 4;
+        while (*end >= '0' && *end <= '9')
+            end++;
+        if (end != name + 4 && strcmp(end, ".txt") == 0) {
+            err = EEXIST;
+            break;
+        }
+    }
+    if (closedir(dir) == -1 && err == 0)
+        err = errno;
+    if (err != 0) {
+        errno = err;
+        return -1;
+    }
+    return 0;
+}
+
 static int write_all(int fd, const char *buf, size_t len)
 {
     while (len > 0) {
@@ -77,6 +114,10 @@ static int write_all(int fd, const char *buf, size_t len)
         if (n == -1) {
             if (errno == EINTR)
                 continue;
+            return -1;
+        }
+        if (n == 0) {
+            errno = EIO;
             return -1;
         }
         buf += n;
@@ -116,9 +157,12 @@ PrintResult print_job(const PrintJob *job, const char *label,
         return PRINT_FAILED;
     }
 
+    char tmp_path[sizeof SPOOL_OUTPUT_DIR + 32];
+    snprintf(tmp_path, sizeof tmp_path, "%s/.job_%d.XXXXXX", SPOOL_OUTPUT_DIR,
+             job->id);
     int out_fd = -1;
     if (output_dir_ready() == 0)
-        out_fd = open(out_path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+        out_fd = mkstemp(tmp_path);
     if (out_fd == -1) {
         snprintf(note, sizeof note, " cannot create %s: %s", out_path,
                  strerror(errno));
@@ -134,9 +178,15 @@ PrintResult print_job(const PrintJob *job, const char *label,
     unsigned long lineno = 0;
 
     while ((len = getline(&line, &cap, in)) != -1) {
-        if (delay_ms > 0)
-            sleep_ms(delay_ms);
-        if (hook != NULL && !hook(ctx)) {
+        unsigned remaining = delay_ms;
+        while (remaining > 0) {
+            if (hook != NULL && !hook(ctx))
+                break;
+            unsigned step = remaining > 50 ? 50 : remaining;
+            sleep_ms(step);
+            remaining -= step;
+        }
+        if (remaining > 0 || (hook != NULL && !hook(ctx))) {
             result = PRINT_ABORTED;
             break;
         }
@@ -154,14 +204,28 @@ PrintResult print_job(const PrintJob *job, const char *label,
         result = PRINT_FAILED;
     }
     free(line);
-    fclose(in);
+    if (fclose(in) == EOF && result == PRINT_OK) {
+        log_progress(label, job->id, " input close error");
+        result = PRINT_FAILED;
+    }
+    if (result == PRINT_OK && hook != NULL && !hook(ctx))
+        result = PRINT_ABORTED;
 
     if (close(out_fd) == -1 && result == PRINT_OK) {
         snprintf(note, sizeof note, " close error: %s", strerror(errno));
         log_progress(label, job->id, note);
         result = PRINT_FAILED;
     }
-    if (result != PRINT_OK)
-        unlink(out_path);
+    if (result == PRINT_OK && link(tmp_path, out_path) == -1) {
+        snprintf(note, sizeof note, " cannot publish %s: %s", out_path,
+                 strerror(errno));
+        log_progress(label, job->id, note);
+        result = PRINT_FAILED;
+    }
+    if (unlink(tmp_path) == -1) {
+        snprintf(note, sizeof note, " cannot remove temporary file: %s",
+                 strerror(errno));
+        log_progress(label, job->id, note);
+    }
     return result;
 }

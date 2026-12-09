@@ -48,6 +48,8 @@ static int await_reply(int qid, const SpoolRequest *req, SpoolReply *rep)
     if (msgq_recv_reply(qid, rep, req->seq) == -1) {
         if (errno == EIDRM || errno == EINVAL)
             log_error("the server shut down before replying");
+        else if (errno == ETIMEDOUT)
+            log_error("reply timed out; the request may have been processed");
         else
             log_errno("msgrcv");
         return -1;

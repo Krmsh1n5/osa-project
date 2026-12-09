@@ -11,6 +11,7 @@
 #include "msgq.h"
 #include "printer.h"
 #include "protocol.h"
+#include "shutdown.h"
 #include "util.h"
 
 typedef struct {
@@ -18,15 +19,8 @@ typedef struct {
     unsigned delay_ms;
     JobTable jobs;
     JobFifo waiting;
+    Shutdown stop;
 } Server;
-
-static volatile sig_atomic_t g_stop = 0;
-
-static void on_stop(int sig)
-{
-    (void)sig;
-    g_stop = 1;
-}
 
 static void handle_submit(Server *s, const SpoolRequest *req)
 {
@@ -70,10 +64,10 @@ static bool between_lines(void *ctx)
     Server *s = ctx;
     SpoolRequest req;
 
-    while (!g_stop && msgq_recv_request(s->qid, &req, MSG_REQUEST,
+    while (!shutdown_requested(&s->stop) && msgq_recv_request(s->qid, &req, MSG_REQUEST,
                                         IPC_NOWAIT) == 0)
         handle_request(s, &req);
-    return !g_stop;
+    return !shutdown_requested(&s->stop);
 }
 
 static void print_next(Server *s, PrintJob *job)
@@ -98,7 +92,7 @@ static void print_next(Server *s, PrintJob *job)
 
 static int run(Server *s)
 {
-    while (!g_stop) {
+    while (!shutdown_requested(&s->stop)) {
         PrintJob *job = fifo_pop(&s->waiting);
         if (job != NULL) {
             print_next(s, job);
@@ -110,7 +104,8 @@ static int run(Server *s)
             if (errno == EINTR)
                 continue;
             if (errno == EIDRM || errno == EINVAL) {
-                log_error("message queue removed");
+                if (!shutdown_requested(&s->stop))
+                    log_error("message queue removed");
                 return 0;
             }
             log_errno("msgrcv");
@@ -118,19 +113,6 @@ static int run(Server *s)
         }
         handle_request(s, &req);
     }
-    return 0;
-}
-
-static int install_stop_handlers(void)
-{
-    struct sigaction sa;
-    memset(&sa, 0, sizeof sa);
-    sa.sa_handler = on_stop;
-    sigemptyset(&sa.sa_mask);
-    sa.sa_flags = 0;
-    if (sigaction(SIGINT, &sa, NULL) == -1 ||
-        sigaction(SIGTERM, &sa, NULL) == -1)
-        return -1;
     return 0;
 }
 
@@ -144,14 +126,20 @@ int main(int argc, char *argv[])
     jobs_init(&s.jobs);
     fifo_init(&s.waiting);
 
-    if (install_stop_handlers() == -1) {
-        log_errno("sigaction");
+    int err = shutdown_prepare(&s.stop);
+    if (err != 0) {
+        errno = err;
+        log_errno("cannot block stop signals");
         return EXIT_FAILURE;
     }
     if (instance_lock() == -1)
         return EXIT_FAILURE;
-    if (output_dir_ready() == -1) {
-        log_errno("cannot create '%s'", SPOOL_OUTPUT_DIR);
+    if (output_dir_fresh() == -1) {
+        if (errno == EEXIST)
+            log_error("archive or remove old job files in '%s' before starting", SPOOL_OUTPUT_DIR);
+        else
+            log_errno("cannot prepare '%s'", SPOOL_OUTPUT_DIR);
+        instance_unlock();
         return EXIT_FAILURE;
     }
 
@@ -159,18 +147,27 @@ int main(int argc, char *argv[])
     s.qid = msgq_create(&stale);
     if (s.qid == -1) {
         log_errno("cannot create the message queue");
+        instance_unlock();
         return EXIT_FAILURE;
     }
     if (stale)
         log_error("removed a message queue left by a previous server");
 
+    err = shutdown_start(&s.stop, s.qid);
+    if (err != 0) {
+        errno = err;
+        log_errno("cannot start signal waiter");
+        msgq_remove(s.qid);
+        instance_unlock();
+        return EXIT_FAILURE;
+    }
     log_line("READY pid=%ld", (long)getpid());
     int rc = run(&s);
 
     log_line("Shutting down");
     if (!fifo_empty(&s.waiting))
         log_line("Discarding %zu waiting job(s)", s.waiting.length);
-    msgq_remove(s.qid);
+    shutdown_join(&s.stop);
     fifo_destroy(&s.waiting);
     jobs_destroy(&s.jobs);
     instance_unlock();

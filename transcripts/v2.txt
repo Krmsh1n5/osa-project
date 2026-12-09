@@ -1,7 +1,7 @@
 Terminal 1 (server)
 -------------------
-$ ./server
-READY pid=63297
+$ ./server -d 1000
+READY pid=12497
 ACCEPTED 1 long.txt
 A: PRINTING 1
 ACCEPTED 2 short.txt
@@ -59,25 +59,25 @@ A: DONE 4
 A: PRINTING 6
 B:  Copied line 1 (job 5)
 A:  Copied line 1 (job 6)
-A: DONE 6
-A: PRINTING 7
 B: DONE 5
-B: PRINTING 8
-A:  Copied line 1 (job 7)
-A: DONE 7
-A: PRINTING 9
-B:  Copied line 1 (job 8)
-B: DONE 8
-B: PRINTING 10
-A:  Copied line 1 (job 9)
-A: DONE 9
+B: PRINTING 7
+A: DONE 6
+A: PRINTING 8
+B:  Copied line 1 (job 7)
+B: DONE 7
+B: PRINTING 9
+A:  Copied line 1 (job 8)
+A: DONE 8
+A: PRINTING 10
+A:  Copied line 1 (job 10)
+A: DONE 10
 A: PRINTING 11
-B:  Copied line 1 (job 10)
-B: DONE 10
+B:  Copied line 1 (job 9)
+B: DONE 9
 B: PRINTING 12
 A:  Copied line 1 (job 11)
-A: DONE 11
 B:  Copied line 1 (job 12)
+A: DONE 11
 B: DONE 12
 Shutting down
 
@@ -86,10 +86,10 @@ Terminal 2 (client and shell)
 $ seq 1 30 > long.txt
 $ printf 'Note\n' > short.txt
 (both printers idle: CPU time of the server before and after 2 seconds)
-$ ps -o time= -p 63297
-  0:00.00
-$ ps -o time= -p 63297
-  0:00.00
+$ ps -o time= -p 12497
+00:00:00
+$ ps -o time= -p 12497
+00:00:00
 $ ./client submit long.txt
 ACCEPTED 1
 $ ./client submit short.txt
@@ -113,7 +113,7 @@ ACCEPTED 9
 ACCEPTED 10
 ACCEPTED 11
 ACCEPTED 12
-$ for id in $(seq 3 12); do cmp short.txt "output/job_$id.txt" || break; echo "MATCH $id"; done
+$ for id in $(seq 3 12); do cmp short.txt "output/job_$id.txt" || exit 1; echo "MATCH $id"; done
 MATCH 3
 MATCH 4
 MATCH 5

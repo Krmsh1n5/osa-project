@@ -79,7 +79,7 @@ use_version() {
 }
 
 # Run the client of the selected version.
-client() { "$CLIENT_BIN" "$@"; }
+client() { timeout 20 "$CLIENT_BIN" "$@"; }
 
 # True if the server is built with ThreadSanitizer.
 tsan_build() {
@@ -92,7 +92,7 @@ tsan_build() {
 
 # Like check, but skipped for ThreadSanitizer builds.
 check_threads() {
-    if tsan_build; then pass "$1 (skipped: TSan build)"; else check "$@"; fi
+    if tsan_build; then skip "$1 (TSan adds runtime threads)"; else check "$@"; fi
 }
 
 # Switch to a new empty working directory.
@@ -110,7 +110,7 @@ start_server() {
     if ! wait_log '^READY pid=' 5; then
         fail "server did not print READY"
         cat server.log
-        return 1
+        exit 1
     fi
     local shown
     shown=$(sed -n 's/^READY pid=//p' server.log)
@@ -122,6 +122,14 @@ stop_server() {
     local sig=${1:-INT} status=0
     if [ -n "$SERVER_PID" ]; then
         kill "-$sig" "$SERVER_PID" 2>/dev/null
+        local i
+        for ((i = 0; i < 100; i++)); do
+            kill -0 "$SERVER_PID" 2>/dev/null || break
+            sleep 0.05
+        done
+        if kill -0 "$SERVER_PID" 2>/dev/null; then
+            kill -KILL "$SERVER_PID" 2>/dev/null
+        fi
         wait "$SERVER_PID" 2>/dev/null
         status=$?
         SERVER_PID=

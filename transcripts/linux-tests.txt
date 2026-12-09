@@ -1,0 +1,470 @@
+$ uname -a
+Linux b568f1138a87 6.18.64 #1 SMP Fri Nov 20 00:21:14 UTC 2026 x86_64 GNU/Linux
+$ cat /etc/os-release
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+NAME="Debian GNU/Linux"
+VERSION_ID="13"
+VERSION="13 (trixie)"
+VERSION_CODENAME=trixie
+DEBIAN_VERSION_FULL=13.3
+ID=debian
+HOME_URL="https://www.debian.org/"
+SUPPORT_URL="https://www.debian.org/support"
+BUG_REPORT_URL="https://bugs.debian.org/"
+$ gcc --version
+gcc (Debian 14.2.0-19) 14.2.0
+$ make --version
+GNU Make 4.4.1
+$ make clean
+for v in v1 v2 v3; do make -C $v clean || exit 1; done
+make[1]: Entering directory '/mnt/data/osa-final-work/osa-project/v1'
+rm -rf build server client
+make[1]: Leaving directory '/mnt/data/osa-final-work/osa-project/v1'
+make[1]: Entering directory '/mnt/data/osa-final-work/osa-project/v2'
+rm -rf build server client
+make[1]: Leaving directory '/mnt/data/osa-final-work/osa-project/v2'
+make[1]: Entering directory '/mnt/data/osa-final-work/osa-project/v3'
+rm -rf build server client
+make[1]: Leaving directory '/mnt/data/osa-final-work/osa-project/v3'
+$ make WERROR=1
+make -C v1
+make[1]: Entering directory '/mnt/data/osa-final-work/osa-project/v1'
+mkdir -p build
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=1 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/server.o server.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=1 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/shutdown.o ../common/shutdown.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=1 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/instance.o ../common/instance.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=1 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/msgq.o ../common/msgq.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=1 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/jobs.o ../common/jobs.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=1 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/printer.o ../common/printer.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=1 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/util.o ../common/util.c
+cc -pthread -o server build/server.o build/shutdown.o build/instance.o build/msgq.o build/jobs.o build/printer.o build/util.o 
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=1 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/client.o client.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=1 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/client_ops.o ../common/client_ops.c
+cc -pthread -o client build/client.o build/msgq.o build/client_ops.o build/jobs.o build/util.o 
+make[1]: Leaving directory '/mnt/data/osa-final-work/osa-project/v1'
+make -C v2
+make[1]: Entering directory '/mnt/data/osa-final-work/osa-project/v2'
+mkdir -p build
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=2 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/server.o server.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=2 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/shutdown.o ../common/shutdown.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=2 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/instance.o ../common/instance.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=2 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/spooler.o ../common/spooler.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=2 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/msgq.o ../common/msgq.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=2 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/jobs.o ../common/jobs.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=2 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/printer.o ../common/printer.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=2 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/util.o ../common/util.c
+cc -pthread -o server build/server.o build/shutdown.o build/instance.o build/spooler.o build/msgq.o build/jobs.o build/printer.o build/util.o 
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=2 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/client.o ../v1/client.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=2 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/client_ops.o ../common/client_ops.c
+cc -pthread -o client build/client.o build/msgq.o build/client_ops.o build/jobs.o build/util.o 
+make[1]: Leaving directory '/mnt/data/osa-final-work/osa-project/v2'
+make -C v3
+make[1]: Entering directory '/mnt/data/osa-final-work/osa-project/v3'
+mkdir -p build
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=3 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/server.o server.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=3 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/instance.o ../common/instance.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=3 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/spooler.o ../common/spooler.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=3 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/msgq.o ../common/msgq.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=3 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/jobs.o ../common/jobs.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=3 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/printer.o ../common/printer.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=3 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/util.o ../common/util.c
+cc -pthread -o server build/server.o build/instance.o build/spooler.o build/msgq.o build/jobs.o build/printer.o build/util.o 
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=3 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/client.o client.c
+cc -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=3 -I../common -MMD -MP -O2 -g -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wformat=2 -Werror -c -o build/client_ops.o ../common/client_ops.c
+cc -pthread -o client build/client.o build/msgq.o build/client_ops.o build/jobs.o build/util.o 
+make[1]: Leaving directory '/mnt/data/osa-final-work/osa-project/v3'
+$ runuser -u nobody -- timeout 180 make test
+make -C v1
+make[1]: Entering directory '/mnt/data/osa-final-work/osa-project/v1'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/mnt/data/osa-final-work/osa-project/v1'
+make -C v2
+make[1]: Entering directory '/mnt/data/osa-final-work/osa-project/v2'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/mnt/data/osa-final-work/osa-project/v2'
+make -C v3
+make[1]: Entering directory '/mnt/data/osa-final-work/osa-project/v3'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/mnt/data/osa-final-work/osa-project/v3'
+./tests/run_all.sh
+
+== V1 trace 1: submit and check a three-line file ==
+  PASS the queue exists while the server runs
+  PASS submit notes.txt -> ACCEPTED 1
+  PASS server logs DONE 1
+  PASS printed copy matches (cmp)
+  PASS submit missing.txt -> REJECTED
+  PASS REJECTED exits with status 1
+  PASS server stays running
+  PASS log: PRINTING, one line per copied line, then DONE
+
+== V1 rejections assign no job id ==
+  PASS a directory is rejected
+  PASS a FIFO is rejected (and does not hang the server)
+  PASS an empty path is rejected
+  PASS an unreadable file is rejected
+  PASS a path longer than 127 bytes is refused by the client
+  PASS next valid job gets id 2
+  PASS job 2 printed
+  PASS no output for rejected requests
+
+== V1 byte-exact copies ==
+  PASS submit empty.txt -> ACCEPTED 3
+  PASS empty.txt copied byte for byte
+  PASS empty.txt left unchanged (content)
+  PASS empty.txt left unchanged (mtime)
+  PASS submit nonl.txt -> ACCEPTED 4
+  PASS nonl.txt copied byte for byte
+  PASS nonl.txt left unchanged (content)
+  PASS nonl.txt left unchanged (mtime)
+  PASS submit crlf.txt -> ACCEPTED 5
+  PASS crlf.txt copied byte for byte
+  PASS crlf.txt left unchanged (content)
+  PASS crlf.txt left unchanged (mtime)
+  PASS submit blank.txt -> ACCEPTED 6
+  PASS blank.txt copied byte for byte
+  PASS blank.txt left unchanged (content)
+  PASS blank.txt left unchanged (mtime)
+  PASS submit utf8.txt -> ACCEPTED 7
+  PASS utf8.txt copied byte for byte
+  PASS utf8.txt left unchanged (content)
+  PASS utf8.txt left unchanged (mtime)
+  PASS submit nul.txt -> ACCEPTED 8
+  PASS nul.txt copied byte for byte
+  PASS nul.txt left unchanged (content)
+  PASS nul.txt left unchanged (mtime)
+  PASS submit longline.txt -> ACCEPTED 9
+  PASS longline.txt copied byte for byte
+  PASS longline.txt left unchanged (content)
+  PASS longline.txt left unchanged (mtime)
+  PASS submit many.txt -> ACCEPTED 10
+  PASS many.txt copied byte for byte
+  PASS many.txt left unchanged (content)
+  PASS many.txt left unchanged (mtime)
+  PASS empty file printed zero lines
+  PASS submit docs/report.txt
+  PASS nested file copied
+
+== V1 output/ is created when missing ==
+  PASS submit after output/ was deleted
+  PASS output/ recreated and job printed
+  PASS copy matches
+  PASS server exits with status 0 on Ctrl-C
+  PASS the queue was removed
+  PASS log ends with Shutting down
+
+== V1 receipts are immediate, printing follows submission order ==
+  PASS long job -> ACCEPTED 1
+  PASS short job -> ACCEPTED 2
+  PASS third job -> ACCEPTED 3
+  PASS three receipts in < 800 ms while job 1 prints (115 ms)
+  PASS job 1 still printing when the receipts arrived
+  PASS one printer, FIFO order: PRINTING 1 DONE 1 PRINTING 2 DONE 2 PRINTING 3 DONE 3 
+  PASS job 1 copy matches
+  PASS job 2 copy matches
+  PASS job 3 copy matches
+
+== V1 Ctrl-C while printing ==
+  PASS server exits with status 0
+  PASS stops within 1 s (69 ms)
+  PASS job reported ABORTED
+  PASS waiting job reported discarded
+  PASS no half-printed copy left
+  PASS the queue was removed
+
+== V1 robustness ==
+  PASS client without a server exits with status 2
+  PASS bad usage exits with status 2
+  PASS bad server option is refused
+  PASS a killed server leaves its queue behind
+  PASS a new server removes the stale queue
+  PASS and starts again from job 1
+  PASS a second server in the same directory is refused
+  PASS the first server keeps working
+  PASS the lock file holds the server pid
+  PASS server exits cleanly on SIGTERM
+  PASS the lock file is removed on shutdown
+
+83 passed, 0 failed, 0 skipped
+
+== V2 idle printers sleep without polling ==
+  PASS server runs 4 threads: main, signal waiter and printers A and B
+  PASS idle for 2 s: CPU time used 0 tick(s) (expect 0)
+  PASS both printers blocked in the kernel (state S)
+
+== V2 trace: a short job overtakes a long one ==
+  PASS submit long.txt -> ACCEPTED 1
+  PASS submit short.txt -> ACCEPTED 2
+  PASS job 2 printed
+  PASS job 1 still printing when job 2 is done
+  PASS copy of short.txt matches
+  PASS job 1 printed
+  PASS copy of long.txt matches
+  PASS the two jobs went to different printers (A, B)
+  PASS the copies overlapped in time
+
+== V2 trace: ten more jobs, each claimed exactly once ==
+  PASS ten receipts: ACCEPTED 3 .. ACCEPTED 12
+  PASS all ten DONE
+  PASS jobs 3..12: one PRINTING, one DONE and a matching copy each
+  PASS both printers did some of the work
+  PASS server exits with status 0 on Ctrl-C
+  PASS the queue was removed
+
+== V2 stress: 4 clients submit 50 jobs each at the same time ==
+  PASS 200 receipts
+  PASS 200 distinct ids, exactly 1..200
+  PASS 200 DONE
+  PASS every job printed exactly once, from the right file
+
+== V2 shutdown while both printers are busy ==
+  PASS server exits with status 0
+  PASS both printer threads joined within 1 s (57 ms)
+  PASS both jobs in progress ABORTED
+  PASS 3 waiting jobs discarded
+  PASS no half-printed copies
+  PASS the queue was removed
+
+== V2 client is the version 1 client ==
+  PASS v2/client is built from v1/client.c
+
+29 passed, 0 failed, 0 skipped
+
+== V3 trace: cancel a waiting job, refuse a claimed one ==
+  PASS server runs 4 threads: main + request + printers A and B
+  PASS SIGUSR1/SIGINT/SIGTERM blocked in the request and printer threads
+  PASS main waits in sigsuspend() with SIGUSR1 unblocked
+  PASS submit long.txt -> ACCEPTED 1
+  PASS submit long.txt -> ACCEPTED 2
+  PASS submit draft.txt -> ACCEPTED 3
+  PASS status 3 -> QUEUED
+  PASS cancel 13653 3 -> CANCELLED
+  PASS cancel 13653 1 -> TOO_LATE
+  PASS status 3 -> CANCELLED
+  PASS status 1 -> PRINTING
+  PASS both printers kept printing (DONE 1 and DONE 2)
+  PASS cmp long.txt output/job_1.txt
+  PASS cmp long.txt output/job_2.txt
+  PASS job 3 created no output (No printed copy)
+  PASS a printer skipped the cancelled entry
+  PASS job 3 never printed
+
+== V3 reply table ==
+  PASS cancel 3 again -> ALREADY_CANCELLED
+  PASS cancel a DONE job -> TOO_LATE
+  PASS cancel unknown job 99 -> NOT_FOUND
+  PASS cancel job 0 -> NOT_FOUND
+  PASS status 2 -> DONE
+  PASS status 99 -> NOT_FOUND
+  PASS state unchanged by TOO_LATE
+  PASS ACCEPTED exits with status 0
+  PASS TOO_LATE exits with status 1
+  PASS NOT_FOUND exits with status 1
+
+== V3 one SIGUSR1 for many CANCEL records ==
+  PASS 6 records + 1 signal -> 6 replies
+  PASS all 6 read after a single wake-up
+  PASS job 6 (not cancelled) still queued
+
+== V3 concurrent cancelling clients all get a reply ==
+  PASS 6 clients, 6 CANCELLED replies
+  PASS server woke 6 time(s) for these 6 records (signals may merge)
+  PASS a stray SIGUSR1 with an empty queue needs no action
+  PASS server still answers afterwards
+  PASS job 6 printed, cancelled jobs did not
+
+== V3 SIGUSR1 storm while printing ==
+  PASS all 4 jobs finish despite 300 signals
+  PASS and every copy matches
+  PASS no ABORTED / FAILED
+
+== V3 a wrong pid never receives SIGUSR1 ==
+  PASS cancel with another process's pid exits with status 2
+  PASS that process is still alive
+  PASS bad usage exits with status 2
+  PASS non-numeric job id exits with status 2
+
+== V3 shutdown ==
+  PASS Ctrl-C: server exits with status 0
+  PASS request thread and both printers joined within 1 s (59 ms)
+  PASS waiting job discarded
+  PASS no half-printed copies
+  PASS the queue was removed
+  PASS SIGTERM: server exits with status 0
+  PASS queue removed by ipcrm: the server shuts itself down
+
+49 passed, 0 failed, 0 skipped
+
+== V1: protect existing destinations and input aliases ==
+  PASS direct destination input accepted
+  PASS direct collision reports FAILED, not DONE
+  PASS direct input remains unchanged
+  PASS hard-linked input accepted
+  PASS hard-link collision reports FAILED
+  PASS hard-linked source preserved
+  PASS hard-linked destination preserved
+  PASS symlinked destination accepted as input
+  PASS symlink collision reports FAILED
+  PASS symlink still points to original
+  PASS symlink target preserved
+  PASS ordinary file with FIFO destination accepted
+  PASS FIFO destination fails without hanging
+  PASS FIFO destination left intact
+  PASS server accepts another ordinary file
+  PASS ordinary file completes
+  PASS ordinary output matches
+  PASS no failed job logged DONE
+  PASS no temporary files left
+  PASS server stops
+  PASS restart refuses old numbered outputs
+  PASS refused startup did not alter old output
+  PASS refused startup leaves no queue
+  PASS refused startup releases lock
+
+== V1: prompt shutdown even with 60-second delay ==
+  PASS job accepted
+  PASS job claimed
+  PASS final name absent while copy incomplete
+  PASS SIGTERM clean shutdown
+  PASS shutdown took less than 1 s (61 ms)
+  PASS no partial or temporary output
+  PASS queue removed
+
+== V1: malformed messages are discarded, not accepted ==
+  PASS build malformed-message helper
+  PASS send short and oversized SUBMIT records
+  PASS first real submit still gets id 1
+  PASS valid request prints
+  PASS only one submission accepted
+  PASS server stops
+
+== V1: lock-file aliases do not release the server lock ==
+  PASS symbolic-link lock refused
+  PASS symlink target unchanged
+  PASS hard-linked lock refused
+  PASS hard-link target unchanged
+  PASS submit the lock file
+  PASS lock file copied
+  PASS second server still refused after opening and closing lock inode
+  PASS first server stays alive
+  PASS server stops
+
+== V2: protect existing destinations and input aliases ==
+  PASS direct destination input accepted
+  PASS direct collision reports FAILED, not DONE
+  PASS direct input remains unchanged
+  PASS hard-linked input accepted
+  PASS hard-link collision reports FAILED
+  PASS hard-linked source preserved
+  PASS hard-linked destination preserved
+  PASS symlinked destination accepted as input
+  PASS symlink collision reports FAILED
+  PASS symlink still points to original
+  PASS symlink target preserved
+  PASS ordinary file with FIFO destination accepted
+  PASS FIFO destination fails without hanging
+  PASS FIFO destination left intact
+  PASS server accepts another ordinary file
+  PASS ordinary file completes
+  PASS ordinary output matches
+  PASS no failed job logged DONE
+  PASS no temporary files left
+  PASS server stops
+  PASS restart refuses old numbered outputs
+  PASS refused startup did not alter old output
+  PASS refused startup leaves no queue
+  PASS refused startup releases lock
+
+== V2: prompt shutdown even with 60-second delay ==
+  PASS job accepted
+  PASS job claimed
+  PASS final name absent while copy incomplete
+  PASS SIGTERM clean shutdown
+  PASS shutdown took less than 1 s (60 ms)
+  PASS no partial or temporary output
+  PASS queue removed
+
+== V2: malformed messages are discarded, not accepted ==
+  PASS build malformed-message helper
+  PASS send short and oversized SUBMIT records
+  PASS first real submit still gets id 1
+  PASS valid request prints
+  PASS only one submission accepted
+  PASS server stops
+
+== V2: lock-file aliases do not release the server lock ==
+  PASS symbolic-link lock refused
+  PASS symlink target unchanged
+  PASS hard-linked lock refused
+  PASS hard-link target unchanged
+  PASS submit the lock file
+  PASS lock file copied
+  PASS second server still refused after opening and closing lock inode
+  PASS first server stays alive
+  PASS server stops
+
+== V3: protect existing destinations and input aliases ==
+  PASS direct destination input accepted
+  PASS direct collision reports FAILED, not DONE
+  PASS direct input remains unchanged
+  PASS hard-linked input accepted
+  PASS hard-link collision reports FAILED
+  PASS hard-linked source preserved
+  PASS hard-linked destination preserved
+  PASS symlinked destination accepted as input
+  PASS symlink collision reports FAILED
+  PASS symlink still points to original
+  PASS symlink target preserved
+  PASS ordinary file with FIFO destination accepted
+  PASS FIFO destination fails without hanging
+  PASS FIFO destination left intact
+  PASS server accepts another ordinary file
+  PASS ordinary file completes
+  PASS ordinary output matches
+  PASS no failed job logged DONE
+  PASS no temporary files left
+  PASS failed copy remains queryable
+  PASS server stops
+  PASS restart refuses old numbered outputs
+  PASS refused startup did not alter old output
+  PASS refused startup leaves no queue
+  PASS refused startup releases lock
+
+== V3: prompt shutdown even with 60-second delay ==
+  PASS job accepted
+  PASS job claimed
+  PASS final name absent while copy incomplete
+  PASS SIGTERM clean shutdown
+  PASS shutdown took less than 1 s (60 ms)
+  PASS no partial or temporary output
+  PASS queue removed
+
+== V3: malformed messages are discarded, not accepted ==
+  PASS build malformed-message helper
+  PASS send short and oversized SUBMIT records
+  PASS first real submit still gets id 1
+  PASS valid request prints
+  PASS only one submission accepted
+  PASS server stops
+
+== V3: lock-file aliases do not release the server lock ==
+  PASS symbolic-link lock refused
+  PASS symlink target unchanged
+  PASS hard-linked lock refused
+  PASS hard-link target unchanged
+  PASS submit the lock file
+  PASS lock file copied
+  PASS second server still refused after opening and closing lock inode
+  PASS first server stays alive
+  PASS server stops
+
+== V1: a stale queue cannot leave a client blocked forever ==
+  PASS stale queue exists
+  PASS client returns communication error rather than hanging
+  PASS client deadline observed (5010 ms)
+  PASS new run accepts a job
+  PASS job completes
+  PASS server stops
+
+145 passed, 0 failed, 0 skipped
+All versions passed.
