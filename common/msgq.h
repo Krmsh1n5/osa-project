@@ -1,6 +1,4 @@
-/*
- * msgq.h - Thin helpers around the System V message queue of the spooler.
- */
+/* msgq.h - helpers for the System V message queue. */
 #ifndef SPOOL_MSGQ_H
 #define SPOOL_MSGQ_H
 
@@ -10,53 +8,40 @@
 #include "protocol.h"
 
 /*
- * Server side: create a fresh queue for this run. A queue left behind by a
- * server that was killed (same key) is removed first, and *stale is set.
- * Returns the queue id, or -1 with errno set.
+ * Create the queue for this run. A queue left by a dead server is removed
+ * first and *stale is set. Returns the queue id, or -1 on error.
  */
 int msgq_create(bool *stale);
 
-/* Client side: open the queue of a running server (-1/ENOENT if none). */
+/* Open the queue of the running server. Returns -1 if there is none. */
 int msgq_open(void);
 
-/* Destroy the queue. Any thread blocked in msgrcv() wakes up with EIDRM. */
+/* Remove the queue. Threads blocked in msgrcv() fail with EIDRM. */
 int msgq_remove(int qid);
 
-/* Blocking send of a request (retried on EINTR). */
+/* Send a request to the server. */
 int msgq_send_request(int qid, const SpoolRequest *req);
 
-/*
- * Non-blocking send of a reply: a server must never stall because a client
- * vanished without reading. Returns -1 with errno set (e.g. EAGAIN) on error.
- */
+/* Send a reply without blocking. Returns -1 on error. */
 int msgq_send_reply(int qid, const SpoolReply *rep);
 
-/*
- * Server side: answer `req` (addressed to its client, with its sequence
- * number). Sent without blocking; a failure (client gone, queue full or
- * removed) is logged and otherwise ignored.
- */
+/* Answer the client that sent req. A failure is logged and ignored. */
 void msgq_reply(int qid, const SpoolRequest *req, ReplyCode code, int job_id,
-               int state);
+                int state);
 
-/* Text of a reply code as printed by the client, e.g. "TOO_LATE". */
+/* Text of a reply code, for example "TOO_LATE". */
 const char *reply_code_name(int code);
 
-/* True if a received request is well formed (valid pid, terminated path). */
+/* True if the request has a valid pid and a terminated path. */
 bool msgq_request_valid(const SpoolRequest *req);
 
 /*
- * Receive one request of the given type; messages of the wrong size are
- * dropped. Not retried on EINTR, so a caller can notice a signal.
+ * Receive one request of the given type. Not retried on EINTR.
  * Returns 0, or -1 with errno set (ENOMSG with IPC_NOWAIT and no message).
  */
 int msgq_recv_request(int qid, SpoolRequest *req, long type, int flags);
 
-/*
- * Client side: wait for the reply to request `seq`. Replies with another
- * sequence number (left over from a dead process that had the same pid)
- * are discarded. Returns 0, or -1 with errno set.
- */
+/* Wait for the reply with sequence number seq. Returns 0, or -1 on error. */
 int msgq_recv_reply(int qid, SpoolReply *rep, unsigned seq);
 
-#endif /* SPOOL_MSGQ_H */
+#endif

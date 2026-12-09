@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
-# test_v2.sh - Version 2: two printers share the waiting jobs.
-# shellcheck disable=SC2016  # single quotes are intentional: eval expands later
-# shellcheck source=lib.sh
+# Tests for version 2.
 source "$(dirname "$0")/lib.sh"
 use_version 2
 
-# ------------------------------------------------------------------------
 section "V2 idle printers sleep without polling"
 fresh_dir
 start_server -d 0
@@ -19,7 +16,6 @@ check "both printers blocked in the kernel (state S)" \
     threads_sleeping "$SERVER_PID"
 stop_server
 
-# ------------------------------------------------------------------------
 section "V2 trace: a short job overtakes a long one"
 fresh_dir
 start_server -d 100
@@ -38,7 +34,6 @@ check "the two jobs went to different printers ($p1, $p2)" eval '[ -n "$p1" ] &&
 check "the copies overlapped in time" \
     awk '/PRINTING 2$/ { seen = 1 } seen && /Copied line .* \(job 1\)$/ { ok = 1 } END { exit !ok }' server.log
 
-# ------------------------------------------------------------------------
 section "V2 trace: ten more jobs, each claimed exactly once"
 for i in $(seq 1 10); do client submit short.txt; done > receipts.txt
 check "ten receipts: ACCEPTED 3 .. ACCEPTED 12" \
@@ -56,7 +51,6 @@ check "both printers did some of the work" \
 check "server exits with status 0 on Ctrl-C" stop_server INT
 check "the queue was removed" eval '! queue_exists 2'
 
-# ------------------------------------------------------------------------
 section "V2 stress: 4 clients submit 50 jobs each at the same time"
 fresh_dir
 start_server -d 0
@@ -81,7 +75,6 @@ done < <(cat receipts_*.txt)
 check "every job printed exactly once, from the right file" [ $ok -eq 1 ]
 stop_server
 
-# ------------------------------------------------------------------------
 section "V2 shutdown while both printers are busy"
 fresh_dir
 start_server -d 200
@@ -98,7 +91,6 @@ check "3 waiting jobs discarded" grep -q '^Discarding 3 waiting job' server.log
 check "no half-printed copies" [ -z "$(ls output)" ]
 check "the queue was removed" eval '! queue_exists 2'
 
-# ------------------------------------------------------------------------
 section "V2 client is the version 1 client"
 check "v2/client is built from v1/client.c" eval '[ -f "$ROOT/v2/build/client.o" ] && [ ! -f "$ROOT/v2/client.c" ]'
 

@@ -1,32 +1,25 @@
-/*
- * client_ops.h - Client-side commands: submit, status, cancel.
- *
- * Each command prints the server's answer on stdout exactly as shown in the
- * project traces (e.g. "ACCEPTED 3", "REJECTED", "TOO_LATE") and returns the
- * process exit status:
- *   0  positive answer (ACCEPTED, CANCELLED, a job state)
- *   1  negative answer (REJECTED, TOO_LATE, ALREADY_CANCELLED, NOT_FOUND)
- *   2  usage or communication error (message on stderr)
- */
+/* client_ops.h - the client commands: submit, status and cancel. */
 #ifndef SPOOL_CLIENT_OPS_H
 #define SPOOL_CLIENT_OPS_H
 
 #include <sys/types.h>
 
+/* Exit status: 0 positive answer, 1 negative answer, 2 error. */
 enum { CLIENT_OK = 0, CLIENT_NO = 1, CLIENT_ERROR = 2 };
 
-/* Open the queue of the server running in this directory, or -1. */
+/* Open the queue of the server in this directory. Returns -1 on error. */
 int client_connect(void);
 
+/* Send a file to the server and print ACCEPTED <id> or REJECTED. */
 int client_submit(int qid, const char *path);
+
+/* Print the state of a job. */
 int client_status(int qid, int job_id);
 
 /*
- * Version 3: put a CANCEL record in the queue, then send SIGUSR1 to the
- * server so it reads it, then wait for the answer. `server_pid` is first
- * checked against the pid the server reports, so a mistyped pid never
- * sends SIGUSR1 to an unrelated process.
+ * Cancel a waiting job: send a CANCEL record, then SIGUSR1 to the server.
+ * The pid is checked first, so no other process is ever signalled.
  */
 int client_cancel(int qid, pid_t server_pid, int job_id);
 
-#endif /* SPOOL_CLIENT_OPS_H */
+#endif

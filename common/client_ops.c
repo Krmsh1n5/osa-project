@@ -1,6 +1,4 @@
-/*
- * client_ops.c - Client-side commands: submit, status, cancel.
- */
+/* client_ops.c - the client commands: submit, status and cancel. */
 #include "client_ops.h"
 
 #include <errno.h>
@@ -28,7 +26,6 @@ int client_connect(void)
     return qid;
 }
 
-/* A number that identifies this request among the replies for our pid. */
 static unsigned next_seq(void)
 {
     static unsigned counter;
@@ -39,14 +36,13 @@ static unsigned next_seq(void)
 
 static void request_init(SpoolRequest *req, long type, SpoolOp op)
 {
-    memset(req, 0, sizeof *req); /* path is always '\0'-terminated */
+    memset(req, 0, sizeof *req);
     req->mtype = type;
     req->op = (int)op;
     req->client_pid = getpid();
     req->seq = next_seq();
 }
 
-/* Wait for the reply that matches `req`. */
 static int await_reply(int qid, const SpoolRequest *req, SpoolReply *rep)
 {
     if (msgq_recv_reply(qid, rep, req->seq) == -1) {
@@ -59,7 +55,6 @@ static int await_reply(int qid, const SpoolRequest *req, SpoolReply *rep)
     return 0;
 }
 
-/* Send a normal-type request and wait for its reply. */
 static int transact(int qid, const SpoolRequest *req, SpoolReply *rep)
 {
     if (msgq_send_request(qid, req) == -1) {
@@ -122,7 +117,6 @@ int client_status(int qid, int job_id)
     }
 }
 
-/* Ask the server for its pid (normal request type). */
 static pid_t server_pid_of(int qid)
 {
     SpoolRequest req;
@@ -149,7 +143,6 @@ int client_cancel(int qid, pid_t server_pid, int job_id)
         return CLIENT_ERROR;
     }
 
-    /* 1. The message identifies the job and the client... */
     SpoolRequest req;
     SpoolReply rep;
     request_init(&req, MSG_CANCEL, OP_CANCEL);
@@ -159,13 +152,11 @@ int client_cancel(int qid, pid_t server_pid, int job_id)
         return CLIENT_ERROR;
     }
 
-    /* 2. ...the signal only says "look at the queue" (it carries no data). */
     if (kill(server_pid, SIGUSR1) == -1) {
         log_errno("kill(%ld, SIGUSR1)", (long)server_pid);
         return CLIENT_ERROR;
     }
 
-    /* 3. Both succeeded: wait for the reply addressed to this client. */
     if (await_reply(qid, &req, &rep) == -1)
         return CLIENT_ERROR;
 

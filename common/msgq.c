@@ -1,6 +1,4 @@
-/*
- * msgq.c - System V message queue helpers (msgget / msgsnd / msgrcv / msgctl).
- */
+/* msgq.c - helpers for the System V message queue. */
 #include "msgq.h"
 
 #include <errno.h>
@@ -13,7 +11,6 @@
 
 static key_t spool_key(void)
 {
-    /* Same directory + same version => same key for server and clients. */
     return ftok(".", SPOOL_PROJ_ID);
 }
 
@@ -26,7 +23,6 @@ int msgq_create(bool *stale)
     *stale = false;
     int qid = msgget(key, IPC_CREAT | IPC_EXCL | 0600);
     if (qid == -1 && errno == EEXIST) {
-        /* Left over from a server that did not shut down cleanly. */
         int old = msgget(key, 0);
         if (old == -1 || msgctl(old, IPC_RMID, NULL) == -1)
             return -1;
@@ -71,7 +67,7 @@ void msgq_reply(int qid, const SpoolRequest *req, ReplyCode code, int job_id,
                 int state)
 {
     SpoolReply rep;
-    memset(&rep, 0, sizeof rep); /* no uninitialised padding on the wire */
+    memset(&rep, 0, sizeof rep);
     rep.mtype = spool_reply_type(req->client_pid);
     rep.code = (int)code;
     rep.seq = req->seq;
@@ -107,15 +103,12 @@ bool msgq_request_valid(const SpoolRequest *req)
 int msgq_recv_request(int qid, SpoolRequest *req, long type, int flags)
 {
     for (;;) {
-        /* MSG_NOERROR: an oversized foreign message is truncated (and then
-         * dropped below) instead of failing with E2BIG forever. */
         ssize_t n = msgrcv(qid, req, SPOOL_REQUEST_SIZE, type,
                            flags | MSG_NOERROR);
         if (n == -1)
             return -1;
         if ((size_t)n == SPOOL_REQUEST_SIZE)
             return 0;
-        /* Wrong size: not one of our requests, drop it. */
     }
 }
 
@@ -132,6 +125,5 @@ int msgq_recv_reply(int qid, SpoolReply *rep, unsigned seq)
         }
         if ((size_t)n == SPOOL_REPLY_SIZE && rep->seq == seq)
             return 0;
-        /* Stale or malformed reply: drop it and keep waiting. */
     }
 }

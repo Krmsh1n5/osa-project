@@ -1,6 +1,4 @@
-/*
- * jobs.c - Job table and FIFO of waiting jobs.
- */
+/* jobs.c - the job table and the FIFO of waiting jobs. */
 #include "jobs.h"
 
 #include <errno.h>
@@ -19,8 +17,6 @@ const char *job_state_name(JobState state)
     }
     return "UNKNOWN";
 }
-
-/* ---------------------------------------------------------------- table -- */
 
 void jobs_init(JobTable *table)
 {
@@ -45,7 +41,7 @@ PrintJob *jobs_add(JobTable *table, const char *path)
         return NULL;
     }
     if (table->count >= (size_t)INT_MAX) {
-        errno = EOVERFLOW; /* no positive id left for this run */
+        errno = EOVERFLOW;
         return NULL;
     }
 
@@ -61,7 +57,7 @@ PrintJob *jobs_add(JobTable *table, const char *path)
     PrintJob *job = malloc(sizeof *job);
     if (job == NULL)
         return NULL;
-    job->id = (int)table->count + 1; /* ids are 1, 2, 3, ... */
+    job->id = (int)table->count + 1;
     memcpy(job->path, path, len + 1);
     job->state = QUEUED;
 
@@ -77,13 +73,10 @@ void jobs_drop_last(JobTable *table)
 
 PrintJob *jobs_find(const JobTable *table, int id)
 {
-    /* Job n is stored at index n - 1. */
     if (id < 1 || (size_t)id > table->count)
         return NULL;
     return table->items[id - 1];
 }
-
-/* ----------------------------------------------------------------- fifo -- */
 
 struct JobNode {
     PrintJob *job;

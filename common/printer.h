@@ -1,6 +1,4 @@
-/*
- * printer.h - The simulated printer: copy a text file line by line.
- */
+/* printer.h - the simulated printer. It copies a text file line by line. */
 #ifndef SPOOL_PRINTER_H
 #define SPOOL_PRINTER_H
 
@@ -9,32 +7,29 @@
 #include "jobs.h"
 
 /*
- * Check that `path` names a regular file the server can open for reading.
- * The file is opened read-only and closed again; it is never modified.
- * Returns 0, or an errno value describing why the request must be rejected.
+ * Check that path is a regular file that can be read.
+ * Returns 0, or an errno value that tells why it cannot be printed.
  */
 int input_check(const char *path);
 
-/* Create SPOOL_OUTPUT_DIR if needed. Returns 0, or -1 with errno set. */
+/* Create the output directory if needed. Returns 0, or -1 on error. */
 int output_dir_ready(void);
 
-/* Called once per line, before the line is written. Return false to abort. */
+/* Called before each line. Return false to stop printing. */
 typedef bool (*PrintHook)(void *ctx);
 
 typedef enum {
-    PRINT_OK,      /* every line copied, output closed successfully */
-    PRINT_FAILED,  /* I/O error; the partial copy has been removed  */
-    PRINT_ABORTED, /* hook asked to stop; partial copy removed      */
+    PRINT_OK,
+    PRINT_FAILED,
+    PRINT_ABORTED,
 } PrintResult;
 
 /*
- * Copy job->path to output/job_<id>.txt, byte for byte, one line at a time,
- * pausing `delay_ms` before each line. Progress lines are logged with the
- * printer `label` ("" for a single printer, "A", "B", ... otherwise).
- *
- * Must be called WITHOUT holding any lock: it performs file I/O and sleeps.
+ * Copy the job file to output/job_<id>.txt one line at a time, waiting
+ * delay_ms before each line. The label names the printer in the log.
+ * A partial copy is removed on failure or abort. Call it without a lock.
  */
 PrintResult print_job(const PrintJob *job, const char *label,
                       unsigned delay_ms, PrintHook hook, void *ctx);
 
-#endif /* SPOOL_PRINTER_H */
+#endif

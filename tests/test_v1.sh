@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
-# test_v1.sh - Version 1: a client and one simulated printer.
-# shellcheck disable=SC2016  # single quotes are intentional: eval expands later
-# shellcheck source=lib.sh
+# Tests for version 1.
 source "$(dirname "$0")/lib.sh"
 use_version 1
 
-# ------------------------------------------------------------------------
 section "V1 trace 1: submit and check a three-line file"
 fresh_dir
 start_server -d 0
@@ -21,7 +18,6 @@ expected=$'PRINTING 1\n Copied line 1\n Copied line 2\n Copied line 3\nDONE 1'
 actual=$(grep -E '^(PRINTING|DONE| Copied)' server.log)
 check "log: PRINTING, one line per copied line, then DONE" [ "$actual" = "$expected" ]
 
-# ------------------------------------------------------------------------
 section "V1 rejections assign no job id"
 expect_output "a directory is rejected" "REJECTED" client submit .
 mkfifo pipe
@@ -40,7 +36,6 @@ expect_output "next valid job gets id 2" "ACCEPTED 2" client submit notes.txt
 check "job 2 printed" wait_log '^DONE 2$'
 check "no output for rejected requests" [ "$(ls output)" = "$(printf 'job_1.txt\njob_2.txt')" ]
 
-# ------------------------------------------------------------------------
 section "V1 byte-exact copies"
 : > empty.txt
 printf 'no newline at the end' > nonl.txt
@@ -67,7 +62,6 @@ expect_output "submit docs/report.txt" "ACCEPTED $id" client submit docs/report.
 wait_log "^DONE $id\$"
 check "nested file copied" cmp -s docs/report.txt "output/job_$id.txt"
 
-# ------------------------------------------------------------------------
 section "V1 output/ is created when missing"
 rm -rf output
 id=$((id + 1))
@@ -78,7 +72,6 @@ check "server exits with status 0 on Ctrl-C" stop_server INT
 check "the queue was removed" eval '! queue_exists 1'
 check "log ends with Shutting down" [ "$(tail -n 1 server.log)" = "Shutting down" ]
 
-# ------------------------------------------------------------------------
 section "V1 receipts are immediate, printing follows submission order"
 fresh_dir
 start_server -d 200
@@ -100,7 +93,6 @@ for i in 1 2 3; do f=long.txt; [ $i -gt 1 ] && f=short.txt
 done
 stop_server
 
-# ------------------------------------------------------------------------
 section "V1 Ctrl-C while printing"
 fresh_dir
 start_server -d 300
@@ -117,7 +109,6 @@ check "waiting job reported discarded" grep -q '^Discarding 1 waiting job' serve
 check "no half-printed copy left" [ ! -e output/job_1.txt ]
 check "the queue was removed" eval '! queue_exists 1'
 
-# ------------------------------------------------------------------------
 section "V1 robustness"
 fresh_dir
 expect_status "client without a server exits with status 2" 2 client submit notes.txt

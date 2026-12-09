@@ -1,17 +1,13 @@
 #!/usr/bin/env bash
-# test_v3.sh - Version 3: cancel a waiting job with SIGUSR1.
-# shellcheck disable=SC2016  # single quotes are intentional: eval expands later
-# shellcheck source=lib.sh
+# Tests for version 3.
 source "$(dirname "$0")/lib.sh"
 use_version 3
 
-# Helper that sends several CANCEL records with a single SIGUSR1.
 BURST=$(mktemp -d "${TMPDIR:-/tmp}/spooler-burst.XXXXXX")/cancel_burst
 ${CC:-cc} -std=c11 -D_XOPEN_SOURCE=700 -DSPOOL_VERSION=3 -I"$ROOT/common" \
     -o "$BURST" "$ROOT/tests/cancel_burst.c" "$ROOT/common/msgq.c" "$ROOT/common/util.c" \
     || { echo "cannot build cancel_burst" >&2; exit 2; }
 
-# SigBlk masks: SIGINT = bit 1, SIGUSR1 = bit 9, SIGTERM = bit 14.
 STOP_AND_USR1=$(( (1 << 1) | (1 << 9) | (1 << 14) ))
 sigblk() { awk '/^SigBlk/ { print $2 }' "$1"; }
 workers_block_signals() {
@@ -28,13 +24,11 @@ main_unblocks_sigusr1() {
     (( (16#$(sigblk "/proc/$1/task/$1/status") & (1 << 9)) == 0 ))
 }
 
-# ------------------------------------------------------------------------
 section "V3 trace: cancel a waiting job, refuse a claimed one"
 fresh_dir
 start_server -d 100
 check_threads "server runs 4 threads: main + request + printers A and B" \
     [ "$(thread_count "$SERVER_PID")" -eq 4 ]
-# Per-thread signal masks are only readable through Linux's /proc.
 if [ -r "/proc/$SERVER_PID/task/$SERVER_PID/status" ]; then
     check_threads "SIGUSR1/SIGINT/SIGTERM blocked in the request and printer threads" \
         workers_block_signals "$SERVER_PID"
@@ -62,7 +56,6 @@ check "job 3 created no output (No printed copy)" test ! -e output/job_3.txt
 check "a printer skipped the cancelled entry" wait_log '^[AB]: SKIPPED 3 \(CANCELLED\)$' 5
 check "job 3 never printed" [ "$(log_count 'PRINTING 3$')" -eq 0 ]
 
-# ------------------------------------------------------------------------
 section "V3 reply table"
 expect_output "cancel 3 again -> ALREADY_CANCELLED" "ALREADY_CANCELLED" client cancel "$SERVER_PID" 3
 expect_output "cancel a DONE job -> TOO_LATE" "TOO_LATE" client cancel "$SERVER_PID" 2
@@ -75,7 +68,6 @@ expect_status "ACCEPTED exits with status 0" 0 client submit draft.txt
 expect_status "TOO_LATE exits with status 1" 1 client cancel "$SERVER_PID" 1
 expect_status "NOT_FOUND exits with status 1" 1 client status 1000
 
-# ------------------------------------------------------------------------
 section "V3 one SIGUSR1 for many CANCEL records"
 fresh_dir
 start_server -d 200
@@ -90,7 +82,6 @@ check "6 records + 1 signal -> 6 replies" [ "$out" = "$expected" ]
 check "all 6 read after a single wake-up" grep -q '^SIGUSR1: 6 CANCEL record(s) read$' server.log
 expect_output "job 6 (not cancelled) still queued" "QUEUED" client status 6
 
-# ------------------------------------------------------------------------
 section "V3 concurrent cancelling clients all get a reply"
 pids=()
 for i in 7 8 9 10 11 12; do client submit w.txt >/dev/null; done
@@ -109,7 +100,6 @@ wait_log ': DONE 6$' 20
 check "job 6 printed, cancelled jobs did not" \
     eval '[ -e output/job_6.txt ] && ! ls output | grep -Eq "job_(3|4|5|7|8|9|10|11|12)\.txt"'
 
-# ------------------------------------------------------------------------
 section "V3 SIGUSR1 storm while printing"
 fresh_dir
 start_server -d 0
@@ -121,7 +111,6 @@ ok=1; for i in 1 2 3 4; do cmp -s big.txt "output/job_$i.txt" || ok=0; done
 check "and every copy matches" [ $ok -eq 1 ]
 check "no ABORTED / FAILED" [ "$(log_count 'ABORTED|FAILED')" -eq 0 ]
 
-# ------------------------------------------------------------------------
 section "V3 a wrong pid never receives SIGUSR1"
 sleep 30 &
 victim=$!
@@ -131,7 +120,6 @@ kill "$victim"; wait "$victim" 2>/dev/null
 expect_status "bad usage exits with status 2" 2 client cancel "$SERVER_PID"
 expect_status "non-numeric job id exits with status 2" 2 client status abc
 
-# ------------------------------------------------------------------------
 section "V3 shutdown"
 fresh_dir
 start_server -d 200

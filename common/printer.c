@@ -1,6 +1,4 @@
-/*
- * printer.c - The simulated printer: copy a text file line by line.
- */
+/* printer.c - the simulated printer. */
 #include "printer.h"
 
 #include <errno.h>
@@ -14,10 +12,8 @@
 
 #include "util.h"
 
-/* Open `path` for reading; fail unless it is a regular file. */
 static int open_input(const char *path)
 {
-    /* O_NONBLOCK: opening a FIFO must not hang the server. */
     int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
     if (fd == -1)
         return -1;
@@ -35,7 +31,6 @@ static int open_input(const char *path)
         return -1;
     }
 
-    /* Regular file: switch back to ordinary blocking reads. */
     int flags = fcntl(fd, F_GETFL);
     if (flags == -1 || fcntl(fd, F_SETFL, flags & ~O_NONBLOCK) == -1) {
         int err = errno;
@@ -75,7 +70,6 @@ int output_dir_ready(void)
     return 0;
 }
 
-/* write() until every byte is out (short writes are legal). */
 static int write_all(int fd, const char *buf, size_t len)
 {
     while (len > 0) {
@@ -91,7 +85,6 @@ static int write_all(int fd, const char *buf, size_t len)
     return 0;
 }
 
-/* "A: " for a labelled printer, "" for the single printer of version 1. */
 static void log_progress(const char *label, int job_id, const char *what)
 {
     if (label[0] != '\0')
@@ -140,8 +133,6 @@ PrintResult print_job(const PrintJob *job, const char *label,
     ssize_t len;
     unsigned long lineno = 0;
 
-    /* getline() keeps the '\n' and reports the exact length, so every byte
-     * (including a last line without '\n', or '\0' bytes) is preserved. */
     while ((len = getline(&line, &cap, in)) != -1) {
         if (delay_ms > 0)
             sleep_ms(delay_ms);
@@ -165,13 +156,12 @@ PrintResult print_job(const PrintJob *job, const char *label,
     free(line);
     fclose(in);
 
-    /* The job is DONE only once the copy is closed successfully. */
     if (close(out_fd) == -1 && result == PRINT_OK) {
         snprintf(note, sizeof note, " close error: %s", strerror(errno));
         log_progress(label, job->id, note);
         result = PRINT_FAILED;
     }
     if (result != PRINT_OK)
-        unlink(out_path); /* never leave a half-printed document behind */
+        unlink(out_path);
     return result;
 }

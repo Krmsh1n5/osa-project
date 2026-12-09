@@ -1,6 +1,4 @@
-/*
- * util.c - Logging, argument parsing and timing helpers.
- */
+/* util.c - logging, number parsing and the server command line. */
 #include "util.h"
 
 #include <errno.h>
@@ -31,7 +29,7 @@ void log_line(const char *fmt, ...)
 {
     va_list ap;
     va_start(ap, fmt);
-    flockfile(stdout); /* keep a line from interleaving with another thread */
+    flockfile(stdout);
     vprintf(fmt, ap);
     putchar('\n');
     funlockfile(stdout);
@@ -88,7 +86,7 @@ void sleep_ms(unsigned ms)
         .tv_sec = (time_t)(ms / 1000),
         .tv_nsec = (long)(ms % 1000) * 1000000L,
     };
-    /* EINTR: a handler ran; return so the caller can check its flags. */
+
     (void)nanosleep(&ts, NULL);
 }
 

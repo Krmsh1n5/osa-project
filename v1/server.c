@@ -1,17 +1,4 @@
-/*
- * Version 1 - A client and one simulated printer.
- *
- * A single-threaded server: it receives SUBMIT requests on a System V
- * message queue, replies "ACCEPTED <id>" or "REJECTED" to the requesting
- * client, and prints accepted jobs one after the other, in submission order,
- * by copying each file line by line to output/job_<id>.txt.
- *
- * Requests that arrive while a job is printing are received between two
- * lines (without blocking), so every client gets its receipt at once and
- * can exit while its document is still printing.
- *
- * Usage: ./server [-d delay_ms]       (Ctrl-C or SIGTERM to stop)
- */
+/* v1 server: one printer. Usage: ./server [-d delay_ms] */
 #include <errno.h>
 #include <signal.h>
 #include <stdlib.h>
@@ -29,8 +16,8 @@
 typedef struct {
     int qid;
     unsigned delay_ms;
-    JobTable jobs;    /* every accepted job                    */
-    JobFifo waiting;  /* accepted, not printed yet (FIFO order) */
+    JobTable jobs;
+    JobFifo waiting;
 } Server;
 
 static volatile sig_atomic_t g_stop = 0;
@@ -38,12 +25,11 @@ static volatile sig_atomic_t g_stop = 0;
 static void on_stop(int sig)
 {
     (void)sig;
-    g_stop = 1; /* only an async-signal-safe assignment */
+    g_stop = 1;
 }
 
 static void handle_submit(Server *s, const SpoolRequest *req)
 {
-    /* Open the file read-only to validate it; it is never modified. */
     int err = input_check(req->path);
     PrintJob *job = NULL;
 
@@ -53,7 +39,7 @@ static void handle_submit(Server *s, const SpoolRequest *req)
             err = errno;
         } else if (fifo_push(&s->waiting, job) == -1) {
             err = ENOMEM;
-            jobs_drop_last(&s->jobs); /* no id is handed out */
+            jobs_drop_last(&s->jobs);
             job = NULL;
         }
     }
@@ -76,13 +62,9 @@ static void handle_request(Server *s, const SpoolRequest *req)
     if (req->op == OP_SUBMIT)
         handle_submit(s, req);
     else
-        msgq_reply(s->qid, req, REPLY_ERROR, 0, 0); /* not in version 1 */
+        msgq_reply(s->qid, req, REPLY_ERROR, 0, 0);
 }
 
-/*
- * PrintHook, called before each printed line: accept the requests that
- * arrived meanwhile (IPC_NOWAIT, never blocks), and stop on Ctrl-C.
- */
 static bool between_lines(void *ctx)
 {
     Server *s = ctx;
@@ -101,7 +83,7 @@ static void print_next(Server *s, PrintJob *job)
 
     switch (print_job(job, "", s->delay_ms, between_lines, s)) {
     case PRINT_OK:
-        job->state = DONE; /* only after a successful copy and close */
+        job->state = DONE;
         log_line("DONE %d", job->id);
         break;
     case PRINT_FAILED:
@@ -114,13 +96,6 @@ static void print_next(Server *s, PrintJob *job)
     }
 }
 
-/*
- * Main loop: print while jobs are waiting, otherwise block in msgrcv().
- *
- * Ctrl-C sets g_stop; msgrcv() is never restarted after a handler, so it
- * fails with EINTR and the loop ends. (If the signal lands in the instant
- * between the g_stop test and msgrcv(), a second Ctrl-C ends the server.)
- */
 static int run(Server *s)
 {
     while (!g_stop) {
@@ -152,7 +127,7 @@ static int install_stop_handlers(void)
     memset(&sa, 0, sizeof sa);
     sa.sa_handler = on_stop;
     sigemptyset(&sa.sa_mask);
-    sa.sa_flags = 0; /* no SA_RESTART: let blocking calls return EINTR */
+    sa.sa_flags = 0;
     if (sigaction(SIGINT, &sa, NULL) == -1 ||
         sigaction(SIGTERM, &sa, NULL) == -1)
         return -1;
@@ -173,7 +148,7 @@ int main(int argc, char *argv[])
         log_errno("sigaction");
         return EXIT_FAILURE;
     }
-    if (instance_lock() == -1) /* one server per directory */
+    if (instance_lock() == -1)
         return EXIT_FAILURE;
     if (output_dir_ready() == -1) {
         log_errno("cannot create '%s'", SPOOL_OUTPUT_DIR);

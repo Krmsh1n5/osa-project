@@ -1,13 +1,4 @@
-/*
- * cancel_burst.c - Test helper for version 3 (not part of the project).
- *
- * Usage: cancel_burst <server-pid> <job-id>...
- *
- * Puts one CANCEL record per job id in the queue, then sends a SINGLE
- * SIGUSR1, then waits for one reply per record and prints "<job> <REPLY>".
- * It shows that the server answers every record even though all the
- * notifications collapse into one signal.
- */
+/* Test helper: sends several CANCEL records with a single SIGUSR1. */
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -44,7 +35,7 @@ int main(int argc, char *argv[])
             return 2;
         }
     }
-    if (kill(server, SIGUSR1) == -1) { /* one signal for all records */
+    if (kill(server, SIGUSR1) == -1) {
         perror("kill");
         return 2;
     }

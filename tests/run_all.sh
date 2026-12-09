@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run_all.sh - Run the test suite of every version (build first with make).
+# Runs the tests of every version. Build first with make.
 cd "$(dirname "$0")" || exit 2
 status=0
 for v in 1 2 3; do

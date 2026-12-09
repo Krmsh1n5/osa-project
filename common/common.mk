@@ -1,12 +1,4 @@
-# common.mk - Build rules shared by v1/, v2/ and v3/.
-#
-# A version Makefile sets VERSION, SERVER_SRCS and CLIENT_SRCS, lists any
-# extra source directories in SRC_DIRS, then includes this file.
-#
-# Options:  make SAN=address,undefined   build with sanitizers
-#           make SAN=thread              ThreadSanitizer (v2, v3)
-#           make WERROR=1                treat warnings as errors
-
+# Build rules shared by v1, v2 and v3. Options: SAN=address,undefined or SAN=thread, WERROR=1.
 COMMON  := ../common
 BUILD   := build
 

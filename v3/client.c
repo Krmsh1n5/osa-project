@@ -1,16 +1,4 @@
-/*
- * Client for version 3.
- *
- * Usage:
- *   ./client submit <path>                  -> ACCEPTED <id> | REJECTED
- *   ./client status <job-id>                -> QUEUED | PRINTING | DONE |
- *                                              CANCELLED | FAILED | NOT_FOUND
- *   ./client cancel <server-pid> <job-id>   -> CANCELLED | TOO_LATE |
- *                                              ALREADY_CANCELLED | NOT_FOUND
- *
- * cancel puts a CANCEL record in the queue, then sends SIGUSR1 to the
- * server, then waits for the reply addressed to this client.
- */
+/* Client for v3. Usage: ./client submit <path> | status <id> | cancel <pid> <id> */
 #include <limits.h>
 #include <stdio.h>
 #include <string.h>
@@ -44,7 +32,6 @@ int main(int argc, char *argv[])
     long job_id, server_pid;
 
     if (strcmp(cmd, "status") == 0 && argc == 3) {
-        /* Any integer is a valid question; unknown ids get NOT_FOUND. */
         if (!parse_long(argv[2], INT_MIN, INT_MAX, &job_id)) {
             log_error("invalid job id '%s'", argv[2]);
             return CLIENT_ERROR;

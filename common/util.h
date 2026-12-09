@@ -1,6 +1,4 @@
-/*
- * util.h - Logging, argument parsing and timing helpers.
- */
+/* util.h - logging, number parsing and the server command line. */
 #ifndef SPOOL_UTIL_H
 #define SPOOL_UTIL_H
 
@@ -12,32 +10,26 @@
 #define SPOOL_PRINTF(fmt, args)
 #endif
 
-/* Make stdout line-buffered, so logs appear at once even when redirected. */
+/* Make stdout line-buffered. */
 void log_init(void);
 
-/* Print one complete line on stdout; safe to call from several threads. */
+/* Print one line on stdout. Safe to call from several threads. */
 void log_line(const char *fmt, ...) SPOOL_PRINTF(1, 2);
 
-/* Print "<prog>: <message>" (plus ": <strerror(errno)>" for log_errno). */
+/* Print an error message on stderr, with the errno text for log_errno(). */
 void log_error(const char *fmt, ...) SPOOL_PRINTF(1, 2);
 void log_errno(const char *fmt, ...) SPOOL_PRINTF(1, 2);
 
-/* Set the program name used by log_error()/log_errno(). */
+/* Set the program name shown in error messages. */
 void log_set_program(const char *name);
 
-/* Parse a whole decimal string into [min, max]. */
+/* Parse a whole decimal string that must be between min and max. */
 bool parse_long(const char *text, long min, long max, long *out);
 
-/*
- * Sleep for `ms` milliseconds. Returns early if a signal handler runs, so a
- * single-threaded caller can react to a stop request.
- */
+/* Sleep for ms milliseconds. Returns early if a signal arrives. */
 void sleep_ms(unsigned ms);
 
-/*
- * Parse the server command line: [-d delay_ms]. The default delay is one
- * second per line (demo); use -d 0 for tests. Exits on invalid usage.
- */
+/* Read the server option [-d delay_ms]. Exits on wrong usage. */
 unsigned parse_server_args(int argc, char *argv[]);
 
-#endif /* SPOOL_UTIL_H */
+#endif

@@ -1,12 +1,4 @@
-/*
- * Client for versions 1 and 2 (version 2 keeps the same client).
- *
- * Usage: ./client submit <path>
- *
- * Sends the path and this client's pid to the server, then prints the
- * receipt: "ACCEPTED <id>" or "REJECTED". The client exits as soon as it
- * has the receipt; the document keeps printing in the server.
- */
+/* Client for v1 and v2. Usage: ./client submit <path> */
 #include <stdio.h>
 #include <string.h>
 

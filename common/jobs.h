@@ -1,9 +1,4 @@
-/*
- * jobs.h - Job records kept by the server, and the FIFO of waiting jobs.
- *
- * Nothing here locks: in versions 2 and 3 every call must be made while
- * holding the spooler mutex.
- */
+/* jobs.h - the job table and the FIFO of waiting jobs. No locking inside. */
 #ifndef SPOOL_JOBS_H
 #define SPOOL_JOBS_H
 
@@ -13,11 +8,11 @@
 #include "protocol.h"
 
 typedef enum {
-    QUEUED,    /* accepted, waiting for a printer       */
-    PRINTING,  /* claimed by exactly one printer        */
-    DONE,      /* copy written and closed successfully  */
-    CANCELLED, /* withdrawn while waiting (v3)          */
-    FAILED,    /* claimed, but the copy could not finish */
+    QUEUED,
+    PRINTING,
+    DONE,
+    CANCELLED,
+    FAILED,
 } JobState;
 
 typedef struct {
@@ -26,13 +21,10 @@ typedef struct {
     JobState state;
 } PrintJob;
 
+/* Name of a state, for example "QUEUED". */
 const char *job_state_name(JobState state);
 
-/*
- * Every job ever accepted, kept until shutdown so STATUS can report it.
- * Each record is allocated on its own, so a PrintJob pointer stays valid
- * while the table grows (a printer uses it outside the lock).
- */
+/* Every accepted job, kept until the server stops. */
 typedef struct {
     PrintJob **items;
     size_t count;
@@ -42,18 +34,17 @@ typedef struct {
 void jobs_init(JobTable *table);
 void jobs_destroy(JobTable *table);
 
-/* Register a new QUEUED job with the next id (1, 2, 3, ...). NULL on error. */
+/* Add a QUEUED job with the next id (1, 2, 3, ...). Returns NULL on error. */
 PrintJob *jobs_add(JobTable *table, const char *path);
 
-/* Undo the last jobs_add() (used when the job cannot be queued). */
+/* Remove the job added last. */
 void jobs_drop_last(JobTable *table);
 
-/* Look a job up by id; NULL if unknown. */
+/* Find a job by id. Returns NULL if there is none. */
 PrintJob *jobs_find(const JobTable *table, int id);
 
-/* First-in, first-out list of jobs that no printer has claimed yet. */
+/* First-in first-out list of the jobs no printer has taken yet. */
 typedef struct JobNode JobNode;
-
 typedef struct {
     JobNode *head;
     JobNode *tail;
@@ -63,7 +54,11 @@ typedef struct {
 void fifo_init(JobFifo *fifo);
 void fifo_destroy(JobFifo *fifo);
 bool fifo_empty(const JobFifo *fifo);
-int fifo_push(JobFifo *fifo, PrintJob *job); /* 0, or -1 if out of memory */
-PrintJob *fifo_pop(JobFifo *fifo);           /* oldest job, NULL if empty  */
 
-#endif /* SPOOL_JOBS_H */
+/* Add a job at the end. Returns 0, or -1 if out of memory. */
+int fifo_push(JobFifo *fifo, PrintJob *job);
+
+/* Remove and return the oldest job. Returns NULL if the list is empty. */
+PrintJob *fifo_pop(JobFifo *fifo);
+
+#endif

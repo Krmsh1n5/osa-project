@@ -1,10 +1,4 @@
-# Campus Print Spooler - build every version.
-#
-#   make            build v1/, v2/ and v3/ (each gets ./server and ./client)
-#   make test       build, then run the test suite of every version
-#   make clean      remove binaries and objects
-#   make distclean  also remove the printed copies (output/)
-
+# Builds every version: make, make test, make clean, make distclean.
 VERSIONS := v1 v2 v3
 
 .PHONY: all test clean distclean $(VERSIONS)
