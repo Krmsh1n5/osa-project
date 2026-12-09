@@ -10,13 +10,13 @@ section "V2 idle printers sleep without polling"
 fresh_dir
 start_server -d 0
 check_threads "server runs 3 threads: main (requests) + printers A and B" \
-    [ "$(find "/proc/$SERVER_PID/task" -mindepth 1 -maxdepth 1 | wc -l)" -eq 3 ]
+    [ "$(thread_count "$SERVER_PID")" -eq 3 ]
 before=$(cpu_ticks "$SERVER_PID")
 sleep 2
 after=$(cpu_ticks "$SERVER_PID")
 check "idle for 2 s: CPU time used $((after - before)) tick(s) (expect 0)" [ $((after - before)) -le 1 ]
 check "both printers blocked in the kernel (state S)" \
-    [ "$(awk '{ print $3 }' /proc/"$SERVER_PID"/task/*/stat | sort -u)" = "S" ]
+    threads_sleeping "$SERVER_PID"
 stop_server
 
 # ------------------------------------------------------------------------

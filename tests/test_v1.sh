@@ -52,13 +52,13 @@ head -c 200000 /dev/zero | tr '\0' 'a' > longline.txt
 seq 1 5000 > many.txt
 id=3
 for f in empty.txt nonl.txt crlf.txt blank.txt utf8.txt nul.txt longline.txt many.txt; do
-    sum_before=$(sha256sum "$f")
-    mtime_before=$(stat -c %Y "$f")
+    sum_before=$(file_sha256 "$f")
+    mtime_before=$(file_mtime "$f")
     expect_output "submit $f -> ACCEPTED $id" "ACCEPTED $id" client submit "$f"
     wait_log "^DONE $id\$" 20
     check "$f copied byte for byte" cmp -s "$f" "output/job_$id.txt"
-    check "$f left unchanged (content)" [ "$(sha256sum "$f")" = "$sum_before" ]
-    check "$f left unchanged (mtime)" [ "$(stat -c %Y "$f")" = "$mtime_before" ]
+    check "$f left unchanged (content)" [ "$(file_sha256 "$f")" = "$sum_before" ]
+    check "$f left unchanged (mtime)" [ "$(file_mtime "$f")" = "$mtime_before" ]
     id=$((id + 1))
 done
 check "empty file printed zero lines" [ ! -s output/job_3.txt ]

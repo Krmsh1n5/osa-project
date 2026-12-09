@@ -33,11 +33,16 @@ section "V3 trace: cancel a waiting job, refuse a claimed one"
 fresh_dir
 start_server -d 100
 check_threads "server runs 4 threads: main + request + printers A and B" \
-    [ "$(find "/proc/$SERVER_PID/task" -mindepth 1 -maxdepth 1 | wc -l)" -eq 4 ]
-check_threads "SIGUSR1/SIGINT/SIGTERM blocked in the request and printer threads" \
-    workers_block_signals "$SERVER_PID"
-check "main waits in sigsuspend() with SIGUSR1 unblocked" \
-    main_unblocks_sigusr1 "$SERVER_PID"
+    [ "$(thread_count "$SERVER_PID")" -eq 4 ]
+# Per-thread signal masks are only readable through Linux's /proc.
+if [ -r "/proc/$SERVER_PID/task/$SERVER_PID/status" ]; then
+    check_threads "SIGUSR1/SIGINT/SIGTERM blocked in the request and printer threads" \
+        workers_block_signals "$SERVER_PID"
+    check "main waits in sigsuspend() with SIGUSR1 unblocked" \
+        main_unblocks_sigusr1 "$SERVER_PID"
+else
+    skip "per-thread signal masks (no /proc on $OS; delivery is tested below)"
+fi
 seq 1 30 > long.txt
 printf 'Draft\n' > draft.txt
 expect_output "submit long.txt -> ACCEPTED 1" "ACCEPTED 1" client submit long.txt
@@ -143,7 +148,7 @@ check "the queue was removed" eval '! queue_exists 3'
 start_server -d 0
 check "SIGTERM: server exits with status 0" stop_server TERM
 start_server -d 0
-ipcrm -q "$(ipcs -q | awk -v k="$(queue_key 3)" '$1 == k { print $2 }')"
+ipcrm -q "$(queue_id 3)"
 check "queue removed by ipcrm: the server shuts itself down" \
     eval 'wait_log "^Shutting down$" 5 && stop_server INT'
 
