@@ -1,0 +1,22 @@
+Terminal 1 (server)
+-------------------
+$ ./server
+READY pid=63294
+ACCEPTED 1 notes.txt
+PRINTING 1
+ Copied line 1
+ Copied line 2
+ Copied line 3
+DONE 1
+REJECTED missing.txt: No such file or directory
+Shutting down
+
+Terminal 2 (client and shell)
+-----------------------------
+$ printf 'Line 1\nLine 2\nLine 3\n' > notes.txt
+$ ./client submit notes.txt
+ACCEPTED 1
+$ cmp notes.txt output/job_1.txt && echo MATCH
+MATCH
+$ ./client submit missing.txt
+REJECTED

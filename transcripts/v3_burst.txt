@@ -1,0 +1,50 @@
+Terminal 1 (server)
+-------------------
+$ ./server
+READY pid=63329
+ACCEPTED 1 long.txt
+A: PRINTING 1
+ACCEPTED 2 long.txt
+B: PRINTING 2
+ACCEPTED 3 w.txt
+ACCEPTED 4 w.txt
+ACCEPTED 5 w.txt
+ACCEPTED 6 w.txt
+A:  Copied line 1 (job 1)
+B:  Copied line 1 (job 2)
+CANCEL 3 -> CANCELLED
+CANCEL 4 -> CANCELLED
+CANCEL 1 -> TOO_LATE
+CANCEL 5 -> CANCELLED
+CANCEL 99 -> NOT_FOUND
+CANCEL 4 -> ALREADY_CANCELLED
+SIGUSR1: 6 CANCEL record(s) read
+Shutting down
+Discarding 1 waiting job(s)
+A: ABORTED 1 (server shutting down)
+B: ABORTED 2 (server shutting down)
+
+Terminal 2 (client and shell)
+-----------------------------
+$ seq 1 30 > long.txt
+$ printf 'w\n' > w.txt
+$ ./client submit long.txt
+ACCEPTED 1
+$ ./client submit long.txt
+ACCEPTED 2
+$ for i in 3 4 5 6; do ./client submit w.txt; done
+ACCEPTED 3
+ACCEPTED 4
+ACCEPTED 5
+ACCEPTED 6
+(one process puts six CANCEL records in the queue, then sends SIGUSR1 once)
+$ ./cancel_burst 63329 3 4 1 5 99 4 | sort
+1 TOO_LATE
+3 CANCELLED
+4 ALREADY_CANCELLED
+4 CANCELLED
+5 CANCELLED
+99 NOT_FOUND
+(job 6 was not cancelled)
+$ ./client status 6
+QUEUED
