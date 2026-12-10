@@ -171,7 +171,7 @@ log_count() { grep -Ec -- "$1" server.log; }
 OS=$(uname -s)
 
 # file_mtime FILE : modification time in seconds.
-file_mtime() { if [ "$OS" = Darwin ]; then stat -f %m "$1"; else stat -c %Y "$1"; fi; }
+file_mtime() { if [ "$OS" = Darwin ]; then /usr/bin/stat -f %m "$1"; else stat -c %Y "$1"; fi; }
 
 # file_sha256 FILE : SHA-256 checksum.
 file_sha256() { if [ "$OS" = Darwin ]; then shasum -a 256 "$1"; else sha256sum "$1"; fi; }
@@ -183,7 +183,7 @@ now_ms() { perl -MTime::HiRes=time -e 'printf "%d\n", time() * 1000'; }
 queue_key() {
     local dev ino
     if [ "$OS" = Darwin ]; then
-        read -r dev ino < <(stat -f '%d %i' .)
+        read -r dev ino < <(/usr/bin/stat -f '%d %i' .)
     else
         read -r dev ino < <(stat -c '%d %i' .)
     fi
