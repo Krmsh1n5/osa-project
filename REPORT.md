@@ -120,12 +120,13 @@ Terminal 2:
 ```bash
 cd v2
 pid=$(cat .spooler.lock)
-ps -T -p "$pid" -o tid,stat,time,comm
+ps -M -p "$pid"         
 sleep 2
-ps -T -p "$pid" -o tid,stat,time,comm
+ps -M -p "$pid"
 ./client submit ../samples/long.txt
 ./client submit ../samples/short.txt
 ```
+macOS; on Linux use: ps -T -p "$pid" -o tid,stat,time,comm
 
 There are four threads: main, the signal waiter and two printers. On macOS use `ps -M -p "$pid"` instead of `ps -T ...`. The idle threads block. The short job (ID 2) finishes while the 30-line job (ID 1) is still printing. After `DONE 2`:
 

@@ -1,0 +1,12 @@
+READY pid=20289
+ACCEPTED 1 ../samples/notes.txt
+PRINTING 1
+ Copied line 1
+ Copied line 2
+ Copied line 3
+DONE 1
+REJECTED ../samples/missing.txt: No such file or directory
+ACCEPTED 2 ../samples/short.txt
+PRINTING 2
+ Copied line 1
+DONE 2
